@@ -51,14 +51,15 @@ header h1 small{display:block;font-size:12px;font-weight:400;opacity:.85;margin-
 
 /* Toolbar */
 .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
-input[type=text]{flex:1;min-width:200px;background:#fff;border:2px solid #dee2e6;border-radius:10px;padding:10px 14px;font-size:14px;color:#2d3748;outline:none;box-shadow:0 2px 6px rgba(0,0,0,.04)}
+input[type=text]{flex:1;min-width:200px;height:42px;background:#fff;border:2px solid #dee2e6;border-radius:10px;padding:0 14px;font-size:14px;color:#2d3748;outline:none;box-shadow:0 2px 6px rgba(0,0,0,.04)}
 input[type=text]:focus{border-color:#007bff}
 button{background:#fff;border:2px solid #dee2e6;border-radius:10px;padding:8px 14px;font-size:13px;color:#2d3748;cursor:pointer;transition:background .15s}
+#langBtn{height:42px;display:inline-flex;align-items:center;justify-content:center;padding:0 14px}
 button:hover{background:#f1f3f5}
 button.active{background:#007bff;border-color:#0056b3;color:#fff}
-select{background:#fff;border:2px solid #dee2e6;border-radius:10px;padding:9px 10px;font-size:13px;color:#2d3748;outline:none}
+select{background:#fff;border:2px solid #dee2e6;border-radius:10px;height:42px;padding:0 10px;font-size:13px;color:#2d3748;outline:none}
 .cats{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
-.chip{background:#fff;border:1.5px solid #dee2e6;border-radius:10px;padding:6px 14px;font-size:13px;cursor:pointer;transition:all .15s;user-select:none;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.chip{background:#fff;border:1.5px solid #dee2e6;border-radius:10px;height:42px;display:inline-flex;align-items:center;padding:0 14px;font-size:13px;cursor:pointer;transition:all .15s;user-select:none;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .chip:hover{background:#f1f3f5}
 .chip.on{background:#007bff;border-color:#0056b3;color:#fff;box-shadow:0 2px 8px rgba(0,123,255,.35)}
 .stats{font-size:13.5px;color:#fff;font-weight:600;margin-bottom:14px;letter-spacing:.2px;text-shadow:0 1px 3px rgba(0,0,0,.45)}
@@ -159,14 +160,15 @@ select{background:#fff;border:2px solid #dee2e6;border-radius:10px;padding:9px 1
 
   /* 工具栏:搜索框占满整行 */
   .toolbar{gap:8px}
-  input[type=text]{flex-basis:100%;min-width:0;font-size:16px;padding:12px 14px} /* 16px 防止 iOS 聚焦缩放 */
-  select{flex:1;font-size:14px;padding:10px 8px}
-  #langBtn{flex:0 0 auto;padding:10px 14px}
+  /* 搜索 / 排序 / 语言 / 分类按钮 统一高度 40px */
+  input[type=text]{flex-basis:100%;min-width:0;font-size:16px;height:40px;padding:0 14px} /* 16px 防止 iOS 聚焦缩放 */
+  select{flex:1;font-size:14px;height:40px;padding:0 8px}
+  #langBtn{flex:0 0 auto;height:40px;padding:0 12px}
 
   /* 分类:横向滚动,不换行占高度 */
   .cats{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
   .cats::-webkit-scrollbar{display:none}
-  .chip{flex:0 0 auto;white-space:nowrap;padding:9px 14px;font-size:13px}
+  .chip{flex:0 0 auto;white-space:nowrap;height:40px;padding:0 14px;font-size:13px}
 
   /* 物品网格:3列 */
   .grid{grid-template-columns:repeat(3,1fr);gap:8px}

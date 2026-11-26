@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>星露谷物语</title>
+<style>
+*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;margin:0;padding:0}
+body{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);padding:16px;min-height:100vh}
+.box{background:#fff;padding:20px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.2);max-width:800px;margin:0 auto}
+h2{text-align:center;color:#2d3748;margin-bottom:8px;font-size:20px}
+.subtitle{text-align:center;color:#718096;font-size:13px;margin-bottom:16px}
+.tip{color:#666;font-size:14px;margin:12px 0;line-height:1.6;padding:10px 14px;background:#fff3cd;border-left:4px solid #ffc107;border-radius:10px}
+.warn{color:#e74c3c;font-weight:bold}
+.file-box{position:relative;width:100%;padding:12px;border:1px solid #dee2e6;border-radius:10px;margin:10px 0;background:#f8f9fa;display:flex;align-items:center;justify-content:center}
+.file-box input[type=file]{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.file-fake{display:inline-flex;align-items:center;gap:10px;font-size:14px;color:#6c757d;cursor:pointer;user-select:none}
+.file-fake::before{content:"选取文件";display:inline-block;background:#f1f3f5;border:1px solid #ced4da;border-radius:10px;padding:5px 12px;color:#495057;font-size:13px}
+.file-fake span{color:#6c757d;font-size:14px;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-name{margin-top:8px;font-size:13px;color:#6c757d}
+.btn{width:100%;padding:16px;border:none;border-radius:10px;font-size:16px;font-weight:bold;margin:8px 0;min-height:52px;cursor:pointer;transition:all .3s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:#007bff;color:#fff}
+.btn-primary:hover:not(:disabled){background:#0056b3;transform:translateY(-1px)}
+.btn-success{background:#28a745;color:#fff}
+.btn-success:hover:not(:disabled){background:#1e7e34;transform:translateY(-1px);box-shadow:0 4px 12px rgba(40,167,69,.3)}
+.btn:active:not(:disabled){transform:scale(.98)}
+.cat-header{padding:12px 16px;background:#f8f9fa;border:1px solid #dee2e6;border-radius:10px;margin-top:10px;font-weight:bold;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;transition:background .2s}
+.cat-header:hover{background:#e9ecef}
+.cat-icon{margin-right:6px}
+.cat-content{padding:10px 0;display:none;flex-direction:column;gap:8px}
+.cat-content.open{display:flex}
+.option-item{margin:0;padding:10px 14px;background:#f8f9fa;border-radius:10px;display:flex;align-items:center;gap:10px;transition:background .2s}
+.option-item:hover{background:#e9ecef}
+.option-item input[type=checkbox]{width:18px;height:18px;cursor:pointer;accent-color:#28a745}
+.option-item label{cursor:pointer;flex:1;font-size:15px}
+.msg{text-align:center;font-weight:bold;margin:12px 0;font-size:15px;padding:10px;border-radius:10px}
+.green{color:#155724;background:#d4edda}
+.red{color:#721c24;background:#f8d7da}
+.blue{color:#004085;background:#cce5ff}
+.log-panel{margin:12px 0;padding:12px;background:#1e1e1e;color:#00ff00;font-family:"Courier New",monospace;font-size:12px;border-radius:10px;max-height:180px;overflow-y:auto;display:none}
+.log-line{margin:2px 0}
+.log-ok{color:#00ff00}
+.log-err{color:#ff6b6b}
+.log-info{color:#74b9ff}
+.preview{margin:12px 0;padding:14px;background:#f0f9ff;border:1px solid #bee3f8;border-radius:10px;display:none;font-size:13px}
+.preview h3{font-size:15px;color:#2d3748;margin-bottom:8px;border-bottom:1px solid #bee3f8;padding-bottom:6px}
+.preview-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.preview-item{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed #e2e8f0}
+.preview-label{color:#4a5568;font-weight:500}
+.preview-value{color:#2d3748;font-weight:bold}
+.preview-value.green{color:#276749;background:none}
+.preview-value.red{color:#c53030;background:none}
+.full-width{grid-column:1/-1}
+@media(max-width:600px){.btn{font-size:15px;padding:14px}.preview-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="box">
+<h2>🎮 星露谷物语</h2>
+<div class="subtitle">物品较多请先升级背包后进入游戏睡眠以后在重新上传存档生成</div>
+<div class="tip warn">📌 选文件切换【所有文件】选中你的存档文件<br>⚠️ 修改前务必备份存档！<br>⚠️改完进游戏提示从上次退出地方开始要点:否</div>
+<div class="file-box"><input type="file" id="fileInput" accept=".sav"><label class="file-fake" for="fileInput"><span>未选择文件</span></label></div>
+<div class="file-name" id="fileName">未选择任何文件</div>
+<script>
+// ===== 折叠面板切换 =====
+function toggleCollapse(header) {
+    const body = document.getElementById('accountBody');
+    const arrow = header.querySelector('.collapse-arrow');
+    body.classList.toggle('open');
+    arrow.classList.toggle('open');
+}
+// ===== SVG 图标 =====
+const icons = {
+    user: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" fill="currentColor"/></svg>`,
+    lock: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z" fill="currentColor"/></svg>`,
+    globe: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z" fill="currentColor"/></svg>`,
+    clock: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z" fill="currentColor"/></svg>`,
+    copy: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" fill="currentColor"/></svg>`,
+    check: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" fill="currentColor"/></svg>`
+};
+// ===== Toast 通知 =====
+function showToast(message) {
+    const toast = document.getElementById('toast');
+    const toastMessage = document.getElementById('toastMessage');
+    toastMessage.textContent = message;
+    toast.classList.add('show');
+    setTimeout(() => {
+        toast.classList.remove('show');
+    }, 2000);
+}
+// ===== 复制到剪贴板 =====
+async function copyToClipboard(text, button) {
+    try {
+        await navigator.clipboard.writeText(text);
+        const originalHTML = button.innerHTML;
+        button.innerHTML = icons.check;
+        button.classList.add('copied');
+        showToast('复制成功');
+        setTimeout(() => {
+            button.innerHTML = originalHTML;
+            button.classList.remove('copied');
+        }, 1500);
+    } catch (err) {
+        showToast('复制失败，请手动复制');
+    }
+}
+// ===== 格式化日期 =====
+function formatDate(dateString) {
+    if (!dateString) return '未知';
+    const date = new Date(dateString);
+    const now = new Date();
+    const diff = Math.floor((now - date) / 1000 / 60);
+    if (diff < 1) return '刚刚';
+    if (diff < 60) return `${diff} 分钟前`;
+    if (diff < 1440) return `${Math.floor(diff / 60)} 小时前`;
+    return date.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+// ===== 渲染账号列表 =====
+function renderAccounts() {
+    const grid = document.getElementById('accountsGrid');
+    const countEl = document.getElementById('accountCount');
+    
+    if (typeof accounts === 'undefined' || !Array.isArray(accounts) || accounts.length === 0) {
+        grid.innerHTML = `
+            <div style="grid-column: 1/-1; text-align: center; padding: 60px 20px; color: var(--text-secondary);">
+                <svg width="64" height="64" viewBox="0 0 24 24" fill="none" style="margin-bottom: 16px; opacity: 0.3;">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" fill="currentColor"/>
+                </svg>
+                <p style="font-size: 17px; font-weight: 500; margin-bottom: 8px;">暂无可用账号</p>
+                <p style="font-size: 15px;">请稍后再试</p>
+            </div>
+        `;
+        countEl.textContent = '0';
+        return;
+    }
+    countEl.textContent = accounts.length;
+    
+    grid.innerHTML = accounts.map((account, index) => {
+        const isNormal = account.status_map?.value === 200;
+        const statusClass = isNormal ? 'normal' : 'abnormal';
+        const statusText = account.status_map?.label || '未知';
+        const country = account.country_map?.label || '未知地区';
+        
+        return `
+            <div class="account-card" style="animation-delay: ${index * 0.05}s">
+                <div class="account-header">
+                    <div class="account-country">
+                        ${icons.globe}
+                        ${country}
+                    </div>
+                    <div class="status-badge ${statusClass}">
+                        <span class="status-dot"></span>
+                        ${statusText}
+                    </div>
+                </div>
+                
+                <div class="account-info">
+                    <div class="info-row">
+                        <div class="info-icon">${icons.user}</div>
+                        <div class="info-content">
+                            <div class="info-label">账号</div>
+                            <div class="info-value">${account.username || '未提供'}</div>
+                        </div>
+                        <button class="copy-button" onclick="copyToClipboard('${account.username}', this)" title="复制账号">
+                            ${icons.copy}
+                        </button>
+                    </div>
+                    
+                    <div class="info-row">
+                        <div class="info-icon">${icons.lock}</div>
+                        <div class="info-content">
+                            <div class="info-label">密码</div>
+                            <div class="info-value">${account.password || '未提供'}</div>
+                        </div>
+                        <button class="copy-button" onclick="copyToClipboard('${account.password}', this)" title="复制密码">
+                            ${icons.copy}
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="account-footer">
+                    ${icons.clock}
+                    最后检查：${formatDate(account.last_check_time)}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+// ===== 页面加载时自动渲染 =====
+document.addEventListener('DOMContentLoaded', () => {
+    renderAccounts();
+});
+</script>
+<script>
+// ===== 折叠面板切换 =====
+function toggleCollapse(header) {
+const body = document.getElementById('accountBody');
+const arrow = header.querySelector('.collapse-arrow');
+body.classList.toggle('open');
+arrow.classList.toggle('open');
+}
+// ===== SVG 图标 =====
+const icons = {
+user: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" fill="currentColor"/></svg>`,
+lock: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z" fill="currentColor"/></svg>`,
+globe: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z" fill="currentColor"/></svg>`,
+clock: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z" fill="currentColor"/></svg>`,
+copy: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" fill="currentColor"/></svg>`,
+check: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" fill="currentColor"/></svg>`
+};
+// ===== Toast 通知 =====
+function showToast(message) {
+const toast = document.getElementById('toast');
+const toastMessage = document.getElementById('toastMessage');
+toastMessage.textContent = message;
+toast.classList.add('show');
+setTimeout(() => {
+toast.classList.remove('show');
+}, 2000);
+}
+// ===== 复制到剪贴板 =====
+async function copyToClipboard(text, button) {
+try {
+await navigator.clipboard.writeText(text);
+const originalHTML = button.innerHTML;
+button.innerHTML = icons.check;
+button.classList.add('copied');
+showToast('复制成功');
+setTimeout(() => {
+button.innerHTML = originalHTML;
+button.classList.remove('copied');
+}, 1500);
+} catch (err) {
+showToast('复制失败，请手动复制');
+}
+}
+// ===== 格式化日期 =====
+function formatDate(dateString) {
+if (!dateString) return '未知';
+const date = new Date(dateString);
+const now = new Date();
+const diff = Math.floor((now - date) / 1000 / 60);
+if (diff < 1) return '刚刚';
+if (diff < 60) return `${diff} 分钟前`;
+if (diff < 1440) return `${Math.floor(diff / 60)} 小时前`;
+return date.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+// ===== 渲染账号列表 =====
+function renderAccounts() {
+const grid = document.getElementById('accountsGrid');
+const countEl = document.getElementById('accountCount');
+if (typeof accounts === 'undefined' || !Array.isArray(accounts) || accounts.length === 0) {
+grid.innerHTML = `
+<div style="grid-column: 1/-1; text-align: center; padding: 60px 20px; color: var(--text-secondary);">
+<svg width="64" height="64" viewBox="0 0 24 24" fill="none" style="margin-bottom: 16px; opacity: 0.3;">
+<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" fill="currentColor"/>
+</svg>
+<p style="font-size: 17px; font-weight: 500; margin-bottom: 8px;">暂无可用账号</p>
+<p style="font-size: 15px;">请稍后再试</p>
+</div>
+`;
+countEl.textContent = '0';
+return;
+}
+countEl.textContent = accounts.length;
+grid.innerHTML = accounts.map((account, index) => {
+const isNormal = account.status_map?.value === 200;
+const statusClass = isNormal ? 'normal' : 'abnormal';
+const statusText = account.status_map?.label || '未知';
+const country = account.country_map?.label || '未知地区';
+return `
+<div class="account-card" style="animation-delay: ${index * 0.05}s">
+<div class="account-header">
+<div class="account-country">
+${icons.globe}
+${country}
+</div>
+<div class="status-badge ${statusClass}">
+<span class="status-dot"></span>
+${statusText}
+</div>
+</div>
+<div class="account-info">
+<div class="info-row">
+<div class="info-icon">${icons.user}</div>
+<div class="info-content">
+<div class="info-label">账号</div>
+<div class="info-value">${account.username || '未提供'}</div>
+</div>
+<button class="copy-button" onclick="copyToClipboard('${account.username}', this)" title="复制账号">
+${icons.copy}
+</button>
+</div>
+<div class="info-row">
+<div class="info-icon">${icons.lock}</div>
+<div class="info-content">
+<div class="info-label">密码</div>
+<div class="info-value">${account.password || '未提供'}</div>
+</div>
+<button class="copy-button" onclick="copyToClipboard('${account.password}', this)" title="复制密码">
+${icons.copy}
+</button>
+</div>
+</div>
+<div class="account-footer">
+${icons.clock}
+最后检查：${formatDate(account.last_check_time)}
+</div>
+</div>
+`;
+}).join('');
+}
+// ===== 页面加载时自动渲染 =====
+document.addEventListener('DOMContentLoaded', () => {
+renderAccounts();
+});
+</script>
+<button id="btnFull" class="btn btn-success" disabled>⚡ 一键修改并下载存档</button>
+<div id="msg"></div>
+<div class="log-panel" id="logPanel"></div>
+<div class="preview" id="previewPanel">
+<h3>🧑 人物信息预览</h3>
+<div class="preview-grid" id="previewGrid"></div>
+</div>
+<div class="preview" id="comparePanel" style="display:none">
+<h3>📊 修改前后对比</h3>
+<div class="preview-grid" id="compareGrid"></div>
+</div>
+<!-- 分类选项 -->
+<div class="cat-header" onclick="toggleCat(this,'c1')"><span><span class="cat-icon">🎣</span>一、钓鱼 & 道具</span><span>▶</span></div>
+<div class="cat-content" id="c1">
+<div class="option-item"><input type="checkbox" id="fishingMax" checked><label for="fishingMax">满级钓鱼（等级60+经验99000，防掉级）</label></div>
+<div class="option-item"><input type="checkbox" id="returnScepter" checked><label for="returnScepter">添加回城权杖</label></div>
+<div class="option-item"><input type="checkbox" id="iridiumRod" checked><label for="iridiumRod">添加高级铱金鱼竿</label></div>
+</div>
+<div class="cat-header" onclick="toggleCat(this,'c2')"><span><span class="cat-icon">❤️</span>二、角色属性</span><span>▶</span></div>
+<div class="cat-content" id="c2">
+<div class="option-item"><input type="checkbox" id="healthMax" checked><label for="healthMax">生命值 MAX </label></div>
+<div class="option-item"><input type="checkbox" id="energyMax" checked><label for="energyMax">体力值 MAX </label></div>
+<div class="option-item"><input type="checkbox" id="luckMax" checked><label for="luckMax">幸运值 MAX </label></div>
+<div class="option-item"><input type="checkbox" id="moneyMax" checked><label for="moneyMax">金币 99,999,998</label></div>
+</div>
+<div class="cat-header" onclick="toggleCat(this,'c3')"><span><span class="cat-icon">💰</span>三、资源 & 背包</span><span>▶</span></div>
+<div class="cat-content" id="c3">
+<div class="option-item"><input type="checkbox" id="backpack36" checked><label for="backpack36">背包扩容至36格</label></div>
+<div class="option-item"><input type="checkbox" id="walnutsMax" checked><label for="walnutsMax">金核桃 MAX 130</label></div>
+<div class="option-item"><input type="checkbox" id="qiMax" checked><label for="qiMax">齐币+齐钻 MAX 999,999</label></div>
+<div class="option-item"><input type="checkbox" id="clubMax" checked><label for="clubMax">俱乐部硬币 99,999</label></div>
+<div class="option-item"><input type="checkbox" id="hardwood" checked><label for="hardwood">硬木 × 999</label></div>
+<div class="option-item"><input type="checkbox" id="iridiumBar" checked><label for="iridiumBar">铱锭 × 999</label></div>
+<div class="option-item"><input type="checkbox" id="batteryPack" checked><label for="batteryPack">电池组 × 999</label></div>
+</div>
+<div class="cat-header" onclick="toggleCat(this,'c4')"><span><span class="cat-icon">🔨</span>四、农具升级</span><span>▶</span></div>
+<div class="cat-content" id="c4">
+<div class="option-item"><input type="checkbox" id="toolsIridium" checked><label for="toolsIridium">全部农具 → 铱金满级（5件完整XML替换）</label></div>
+</div>
+<div class="cat-header" onclick="toggleCat(this,'c5')"><span><span class="cat-icon">⚔️</span>五、空箱</span><span>▶</span></div>
+<div class="cat-content" id="c5">
+<div class="option-item"><input type="checkbox" id="emptyChest" checked><label for="emptyChest">空箱 × 979</label></div>
+</div>
+<div class="cat-header" onclick="toggleCat(this,'c6')"><span><span class="cat-icon">🌍</span>六、世界 & 社交</span><span>▶</span></div>
+<div class="cat-content" id="c6">
+<div class="option-item"><input type="checkbox" id="allSkills" checked><label for="allSkills">全部技能满级（5项，防掉级）</label></div>
+<div class="option-item"><input type="checkbox" id="npcMax" checked><label for="npcMax">NPC好感度全满（34位，可婚NPC达求婚阈值）</label></div>
+<div class="option-item"><input type="checkbox" id="community" checked><label for="community">社区献祭（方案A纯净CC路线）</label></div>
+<div class="option-item"><input type="checkbox" id="greenhouse" checked><label for="greenhouse">温室解锁</label></div>
+<div class="option-item"><input type="checkbox" id="gingerIsland" checked><label for="gingerIsland">姜岛全解锁（通路+建筑+资源）</label></div>
+</div>
+<div class="cat-header" onclick="toggleCat(this,'c7')"><span><span class="cat-icon">🏠</span>七、小屋 & 配方（新增）</span><span>▶</span></div>
+<div class="cat-content" id="c7">
+<div class="option-item"><input type="checkbox" id="houseMax" checked><label for="houseMax">小屋满级（厨房+酒窖+婴儿房+家具坐标修复）</label></div>
+<div class="option-item"><input type="checkbox" id="craftingRecipes" checked><label for="craftingRecipes">全制造配方解锁</label></div>
+<div class="option-item"><input type="checkbox" id="cookingRecipes" checked><label for="cookingRecipes">全烹饪配方解锁</label></div>
+</div>
+<div class="cat-header" onclick="toggleCat(this,'c8')"><span><span class="cat-icon">📦</span>八、室外箱子</span><span>▶</span></div>
+<div class="cat-content" id="c8">
+<div class="option-item"><input type="checkbox" id="outdoorChests" checked><label for="outdoorChests">内含各种种子材料和高级装备</label></div>
+</div>
+</div>
+<script>
+let targetFile = null;
+let originalXML = "";
+const fileInput = document.getElementById("fileInput");
+const fileNameDiv = document.getElementById("fileName");
+const btnFull = document.getElementById("btnFull");
+const msgDiv = document.getElementById("msg");
+const logPanel = document.getElementById("logPanel");
+const previewPanel = document.getElementById("previewPanel");
+const previewGrid = document.getElementById("previewGrid");
+const comparePanel = document.getElementById("comparePanel");
+const compareGrid = document.getElementById("compareGrid");
+function toggleCat(header, id) {
+    const content = document.getElementById(id);
+    const arrow = header.querySelector("span:last-child");
+    if (content.classList.contains("open")) {
+        content.classList.remove("open");
+        arrow.textContent = "▶";
+    } else {
+        content.classList.add("open");
+        arrow.textContent = "▼";
+    }
+}
+function log(msg, type) {
+    logPanel.style.display = "block";
+    const div = document.createElement("div");
+    div.className = "log-line " + (type || "log-info");
+    const time = new Date().toLocaleTimeString();
+    div.textContent = "[" + time + "] " + msg;
+    logPanel.appendChild(div);
+    logPanel.scrollTop = logPanel.scrollHeight;
+}
+function getTag(xml, tag) {
+    const m = xml.match(new RegExp("<" + tag + ">(.*?)</" + tag + ">"));
+    return m ? m[1] : "N/A";
+}
+function renderPreview(xml) {
+    if (!xml) { previewPanel.style.display = "none"; return; }
+    previewPanel.style.display = "block";
+    const name = getTag(xml, "name");
+    const farm = getTag(xml, "farmName");
+    const money = getTag(xml, "money");
+    const health = getTag(xml, "health");
+    const maxHealth = getTag(xml, "maxHealth");
+    const stamina = getTag(xml, "stamina");
+    const maxStamina = getTag(xml, "maxStamina");
+    const luck = getTag(xml, "luck");
+    const maxItems = getTag(xml, "maxItems");
+    const fishingLv = getTag(xml, "fishingLevel");
+    const farmingLv = getTag(xml, "farmingLevel");
+    const foragingLv = getTag(xml, "foragingLevel");
+    const miningLv = getTag(xml, "miningLevel");
+    const combatLv = getTag(xml, "combatLevel");
+    const walnuts = getTag(xml, "goldenWalnuts");
+    const qi = getTag(xml, "qiCoins");
+    const club = getTag(xml, "clubCoins");
+    const greenhouse = getTag(xml, "greenhouseUnlocked");
+    const ginger = getTag(xml, "gingerIslandUnlocked");
+    const community = getTag(xml, "communityCenterCompleted");
+    let html = "";
+    html += '<div class="preview-item full-width"><span class="preview-label">👤 玩家名</span><span class="preview-value">' + name + '</span></div>';
+    html += '<div class="preview-item full-width"><span class="preview-label">🏠 农场名</span><span class="preview-value">' + farm + '</span></div>';
+    html += '<div class="preview-item"><span class="preview-label">💰 金币</span><span class="preview-value">' + money + '</span></div>';
+    html += '<div class="preview-item"><span class="preview-label">❤️ 生命</span><span class="preview-value">' + health + ' / ' + maxHealth + '</span></div>';
+    html += '<div class="preview-item"><span class="preview-label">⚡ 体力</span><span class="preview-value">' + stamina + ' / ' + maxStamina + '</span></div>';
+    html += '<div class="preview-item"><span class="preview-label">🍀 幸运</span><span class="preview-value">' + luck + '</span></div>';
+    html += '<div class="preview-item"><span class="preview-label">🎒 背包</span><span class="preview-value">' + maxItems + ' 格</span></div>';
+    html += '<div class="preview-item"><span class="preview-label">🎣 钓鱼</span><span class="preview-value">Lv.' + fishingLv + '</span></div>';
+    html += '<div class="preview-item"><span class="preview-label">🌾 耕种</span><span class="preview-value">Lv.' + farmingLv + '</span></div>';
+    html += '<div class="preview-item"><span class="preview-label">🌿 觅食</span><span class="preview-value">Lv.' + foragingLv + '</span></div>';
+    html += '<div class="preview-item"><span class="preview-label">⛏️ 采矿</span><span class="preview-value">Lv.' + miningLv + '</span></div>';
+    html += '<div class="preview-item"><span class="preview-label">⚔️ 战斗</span><span class="preview-value">Lv.' + combatLv + '</span></div>';
+    html += '<div class="preview-item"><span class="preview-label">🥜 金核桃</span><span class="preview-value">' + walnuts + '</span></div>';
+    html += '<div class="preview-item"><span class="preview-label">🪙 齐币</span><span class="preview-value">' + qi + '</span></div>';
+    html += '<div class="preview-item"><span class="preview-label">🎰 俱乐部硬币</span><span class="preview-value">' + club + '</span></div>';
+    html += '<div class="preview-item"><span class="preview-label">🏡 温室</span><span class="preview-value">' + (greenhouse === "true" ? "✅ 已解锁" : "❌ 未解锁") + '</span></div>';
+    html += '<div class="preview-item"><span class="preview-label">🏝️ 姜岛</span><span class="preview-value">' + (ginger === "true" ? "✅ 已解锁" : "❌ 未解锁") + '</span></div>';
+    html += '<div class="preview-item full-width"><span class="preview-label">📦 社区献祭</span><span class="preview-value">' + (community === "true" ? "✅ 已完成" : "❌ 未完成") + '</span></div>';
+    // 农具检测
+    const hasScythe = xml.includes("Iridium Scythe") || xml.match(/<name>[^<]*Scythe[^<]*<\/name>/);
+    const hasAxe = xml.includes("upgradeLevel>4<\/upgradeLevel>") && xml.includes('xsi:type="Axe"');
+    const hasHoe = xml.includes("upgradeLevel>4<\/upgradeLevel>") && xml.includes('xsi:type="Hoe"');
+    const hasPick = xml.includes("upgradeLevel>4<\/upgradeLevel>") && xml.includes('xsi:type="Pickaxe"');
+    const hasCan = xml.includes("upgradeLevel>4<\/upgradeLevel>") && xml.includes('xsi:type="WateringCan"');
+    html += '<div class="preview-item full-width"><span class="preview-label">🔨 农具</span><span class="preview-value">镰刀:' + (hasScythe?"✅":"") + ' 斧:' + (hasAxe?"✅":"") + ' 锄:' + (hasHoe?"✅":"") + ' 镐:' + (hasPick?"✅":"") + ' 壶:' + (hasCan?"✅":"") + '</span></div>';
+    previewGrid.innerHTML = html;
+}
+function renderCompare(before, after) {
+    if (!before || !after) return;
+    comparePanel.style.display = "block";
+    const fields = [
+        ["💰 金币", "money"], ["❤️ 生命", "health"], ["❤️ 最大生命", "maxHealth"],
+        ["⚡ 体力", "stamina"], ["⚡ 最大体力", "maxStamina"], ["🍀 幸运", "luck"],
+        ["🎒 背包", "maxItems"], ["🎣 钓鱼等级", "fishingLevel"], ["🌾 耕种等级", "farmingLevel"],
+        ["🌿 觅食等级", "foragingLevel"], ["⛏️ 采矿等级", "miningLevel"], ["⚔️ 战斗等级", "combatLevel"],
+        ["🥜 金核桃", "goldenWalnuts"], ["🪙 齐币", "qiCoins"], ["🎰 俱乐部硬币", "clubCoins"]
+    ];
+    let html = "";
+    fields.forEach(function(pair) {
+        const label = pair[0], tag = pair[1];
+        const b = getTag(before, tag);
+        const a = getTag(after, tag);
+        const changed = b !== a;
+        html += '<div class="preview-item full-width"><span class="preview-label">' + label + '</span>';
+        html += '<span class="preview-value' + (changed ? ' red' : '') + '">' + b + '</span>';
+        if (changed) html += ' → <span class="preview-value green">' + a + '</span>';
+        html += '</div>';
+    });
+    compareGrid.innerHTML = html;
+}
+function safeRep(xml, regex, replacement, desc) {
+    try {
+        if (!regex.test(xml)) {
+            log("⚠️ " + desc + "：未找到匹配项，跳过", "log-err");
+            return xml;
+        }
+        regex.lastIndex = 0;
+        const result = xml.replace(regex, replacement);
+        log("✅ " + desc + "：修改成功", "log-ok");
+        return result;
+    } catch (e) {
+        log("❌ " + desc + "：替换失败 - " + e.message, "log-err");
+        return xml;
+    }
+}
+function replaceEmptyItems(xml, items) {
+    let index = 0;
+    return xml.replace(/<Item xsi:nil="true" \/>/g, function(match) {
+        if (index < items.length) {
+            const item = items[index];
+            index++;
+            log("✅ 替换空物品格 #" + index + "：" + item.name, "log-ok");
+            return item.xml;
+        }
+        return match;
+    });
+}
+function fixFurniture(xmlStr) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(xmlStr, "text/xml");
+    const items = doc.getElementsByTagName("Item");
+    let count = 0;
+    for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        const typeAttr = item.getAttribute("xsi:type") || "";
+        if (typeAttr === "Furniture") {
+            const tileLoc = item.getElementsByTagName("tileLocation")[0];
+            if (tileLoc) {
+                const row = Math.floor(count / 4);
+                const col = count % 4;
+                const x = 2 + col;
+                const y = 2 + row;
+                const xElem = tileLoc.getElementsByTagName("X")[0];
+                const yElem = tileLoc.getElementsByTagName("Y")[0];
+                if (xElem) xElem.textContent = x;
+                if (yElem) yElem.textContent = y;
+                count++;
+            }
+        }
+    }
+    const serializer = new XMLSerializer();
+    return serializer.serializeToString(doc);
+}
+// ===== XML 模板 =====
+const ITEM_RETURN_SCEPTER = { name: "回城权杖", xml: '<Item xsi:type="Wand"><name>Return Scepter</name><itemId>ReturnScepter</itemId><stack>1</stack><quality>0</quality><isRecipe>false</isRecipe><price>0</price><parentSheetIndex>2</parentSheetIndex><indexInTileSheet>2</indexInTileSheet><category>-99</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed></Item>' };
+const ITEM_IRIDIUM_ROD = { name: "高级铱金鱼竿", xml: '<Item xsi:type="FishingRod"><isLostItem>false</isLostItem><category>-99</category><hasBeenInInventory>true</hasBeenInInventory><name>Advanced Iridium Rod</name><itemId>AdvancedIridiumRod</itemId><specialItem>false</specialItem><isRecipe>false</isRecipe><quality>0</quality><stack>1</stack><SpecialVariable>0</SpecialVariable><initialParentTileIndex>17</initialParentTileIndex><currentParentTileIndex>17</currentParentTileIndex><indexOfMenuItemView>17</indexOfMenuItemView><instantUse>false</instantUse><isEfficient>true</isEfficient><animationSpeedModifier>1</animationSpeedModifier><swingTicker>715730</swingTicker><upgradeLevel>4</upgradeLevel><numAttachmentSlots>3</numAttachmentSlots><attachments><Object xsi:nil="true" /><Object xsi:nil="true" /><Object xsi:nil="true" /></attachments><enchantments xsi:type="EfficientToolEnchantment"><level>1</level></enchantments><enchantments xsi:type="MasterEnchantment"><level>1</level></enchantments><enchantments xsi:type="PreservingEnchantment"><level>1</level></enchantments><enchantments xsi:type="AutoHookEnchantment"><level>1</level></enchantments><InitialParentTileIndex>17</InitialParentTileIndex><IndexOfMenuItemView>17</IndexOfMenuItemView><InstantUse>false</InstantUse><IsEfficient>true</IsEfficient><AnimationSpeedModifier>1</AnimationSpeedModifier><CastDirection>-1</CastDirection></Item>' };
+const ITEM_EMPTY_CHEST = { name: "空箱", xml: '<Item xsi:type="Object"><isLostItem>false</isLostItem><category>-9</category><hasBeenInInventory>true</hasBeenInInventory><name>Chest</name><parentSheetIndex>130</parentSheetIndex><itemId>130</itemId><specialItem>false</specialItem><isRecipe>false</isRecipe><quality>0</quality><stack>979</stack><SpecialVariable>0</SpecialVariable><tileLocation><X>1</X><Y>5</Y></tileLocation><owner>-1385409515622445106</owner><type>Crafting</type><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><isSpawnedObject>false</isSpawnedObject><questItem>false</questItem><isOn>true</isOn><fragility>0</fragility><price>0</price><edibility>-300</edibility><bigCraftable>true</bigCraftable><setOutdoors>true</setOutdoors><setIndoors>true</setIndoors><readyForHarvest>false</readyForHarvest><showNextIndex>false</showNextIndex><flipped>false</flipped><isLamp>false</isLamp><minutesUntilReady>0</minutesUntilReady><boundingBox><X>64</X><Y>320</Y><Width>64</Width><Height>64</Height><Location><X>64</X><Y>320</Y></Location><Size><X>64</X><Y>64</Y></Size></boundingBox><scale><X>0</X><Y>0</Y></scale><uses>0</uses><destroyOvernight>false</destroyOvernight></Item>' };
+const TOOL_IRIDIUM_SCYTHE = { name: "镰刀", xml: '<Item xsi:type="MeleeWeapon"><name>Iridium Scythe</name><itemId>66</itemId><stack>1</stack><quality>0</quality><isRecipe>false</isRecipe><price>0</price><parentSheetIndex>66</parentSheetIndex><indexInTileSheet>66</indexInTileSheet><category>-98</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><minDamage>20</minDamage><maxDamage>20</maxDamage><speed>0</speed><addedPrecision>0</addedPrecision><addedDefense>0</addedDefense><addedAreaOfEffect>3</addedAreaOfEffect><knockback>1</knockback><critChance>0.02</critChance><critMultiplier>4</critMultiplier></Item>'};
+const TOOL_IRIDIUM_AXE = '<Item xsi:type="Axe"><name>Axe</name><itemId>IridiumAxe</itemId><stack>1</stack><quality>0</quality><isRecipe>false</isRecipe><price>0</price><parentSheetIndex>238</parentSheetIndex><indexInTileSheet>238</indexInTileSheet><category>-99</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><upgradeLevel>4</upgradeLevel><indexOfMenuItemView>264</indexOfMenuItemView></Item>';
+const TOOL_IRIDIUM_HOE = '<Item xsi:type="Hoe"><name>Hoe</name><itemId>IridiumHoe</itemId><stack>1</stack><quality>0</quality><isRecipe>false</isRecipe><price>0</price><parentSheetIndex>70</parentSheetIndex><indexInTileSheet>70</indexInTileSheet><category>-99</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><upgradeLevel>4</upgradeLevel><indexOfMenuItemView>96</indexOfMenuItemView></Item>';
+const TOOL_IRIDIUM_PICKAXE = '<Item xsi:type="Pickaxe"><name>Pickaxe</name><itemId>IridiumPickaxe</itemId><stack>1</stack><quality>0</quality><isRecipe>false</isRecipe><price>0</price><parentSheetIndex>154</parentSheetIndex><indexInTileSheet>154</indexInTileSheet><category>-99</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><upgradeLevel>4</upgradeLevel><indexOfMenuItemView>180</indexOfMenuItemView></Item>';
+const TOOL_IRIDIUM_WATERINGCAN = '<Item xsi:type="WateringCan"><name>Watering Can</name><itemId>IridiumWateringCan</itemId><stack>1</stack><quality>0</quality><isRecipe>false</isRecipe><price>0</price><parentSheetIndex>322</parentSheetIndex><indexInTileSheet>322</indexInTileSheet><category>-99</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><upgradeLevel>4</upgradeLevel><indexOfMenuItemView>345</indexOfMenuItemView><IsBottomless>false</IsBottomless><isBottomless>false</isBottomless></Item>';
+const NPC_FRIENDSHIP_XML = `<friendshipData>
+<item><key><string>Robin</string></key><value><Friendship><Points>2749</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Lewis</string></key><value><Friendship><Points>2749</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Demetrius</string></key><value><Friendship><Points>2749</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Elliott</string></key><value><Friendship><Points>2249</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Marnie</string></key><value><Friendship><Points>2749</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Emily</string></key><value><Friendship><Points>2249</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>George</string></key><value><Friendship><Points>2749</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Jodi</string></key><value><Friendship><Points>2749</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Alex</string></key><value><Friendship><Points>2249</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Clint</string></key><value><Friendship><Points>2749</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Caroline</string></key><value><Friendship><Points>2749</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Harvey</string></key><value><Friendship><Points>2249</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Sebastian</string></key><value><Friendship><Points>2249</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Willy</string></key><value><Friendship><Points>2749</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Sam</string></key><value><Friendship><Points>2249</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Vincent</string></key><value><Friendship><Points>2749</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Gus</string></key><value><Friendship><Points>2749</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Sandy</string></key><value><Friendship><Points>2749</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Wizard</string></key><value><Friendship><Points>2749</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Haley</string></key><value><Friendship><Points>2249</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Penny</string></key><value><Friendship><Points>2249</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Pam</string></key><value><Friendship><Points>2749</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Maru</string></key><value><Friendship><Points>2249</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Pierre</string></key><value><Friendship><Points>2749</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Dwarf</string></key><value><Friendship><Points>2749</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Krobus</string></key><value><Friendship><Points>2749</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Kent</string></key><value><Friendship><Points>2749</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Evelyn</string></key><value><Friendship><Points>2749</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Leah</string></key><value><Friendship><Points>2249</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Linus</string></key><value><Friendship><Points>2749</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Shane</string></key><value><Friendship><Points>2249</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Jas</string></key><value><Friendship><Points>2749</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Abigail</string></key><value><Friendship><Points>2249</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+<item><key><string>Leo</string></key><value><Friendship><Points>2749</Points><GiftsThisWeek>0</GiftsThisWeek><GiftsToday>0</GiftsToday><TalkedToToday>false</TalkedToToday><ProposalRejected>false</ProposalRejected><Status>Friendly</Status><Proposer>0</Proposer><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+</friendshipData>`;
+const FULL_CRAFTING_RECIPES = `<craftingRecipes><item><key><string>Wood Fence</string></key><value><int>0</int></value></item><item><key><string>Gate</string></key><value><int>0</int></value></item><item><key><string>Chest</string></key><value><int>0</int></value></item><item><key><string>Torch</string></key><value><int>0</int></value></item><item><key><string>Wood Sign</string></key><value><int>0</int></value></item><item><key><string>Stone Sign</string></key><value><int>0</int></value></item><item><key><string>Text Sign</string></key><value><int>0</int></value></item><item><key><string>Wood Path</string></key><value><int>0</int></value></item><item><key><string>Gravel Path</string></key><value><int>0</int></value></item><item><key><string>Cobblestone Path</string></key><value><int>0</int></value></item><item><key><string>Campfire</string></key><value><int>0</int></value></item><item><key><string>Stone Fence</string></key><value><int>0</int></value></item><item><key><string>Iron Fence</string></key><value><int>0</int></value></item><item><key><string>Hardwood Fence</string></key><value><int>0</int></value></item><item><key><string>Grass Starter</string></key><value><int>0</int></value></item><item><key><string>Blue Grass Starter</string></key><value><int>0</int></value></item><item><key><string>Big Chest</string></key><value><int>0</int></value></item><item><key><string>Stone Chest</string></key><value><int>0</int></value></item><item><key><string>Big Stone Chest</string></key><value><int>0</int></value></item><item><key><string>Scarecrow</string></key><value><int>0</int></value></item><item><key><string>Deluxe Scarecrow</string></key><value><int>0</int></value></item><item><key><string>Bee House</string></key><value><int>0</int></value></item><item><key><string>Keg</string></key><value><int>0</int></value></item><item><key><string>Cask</string></key><value><int>0</int></value></item><item><key><string>Dehydrator</string></key><value><int>0</int></value></item><item><key><string>Furnace</string></key><value><int>0</int></value></item><item><key><string>Heavy Furnace</string></key><value><int>0</int></value></item><item><key><string>Anvil</string></key><value><int>0</int></value></item><item><key><string>Mini-Forge</string></key><value><int>0</int></value></item><item><key><string>Garden Pot</string></key><value><int>0</int></value></item><item><key><string>Dark Sign</string></key><value><int>0</int></value></item><item><key><string>Cheese Press</string></key><value><int>0</int></value></item><item><key><string>Mayonnaise Machine</string></key><value><int>0</int></value></item><item><key><string>Seed Maker</string></key><value><int>0</int></value></item><item><key><string>Loom</string></key><value><int>0</int></value></item><item><key><string>Oil Maker</string></key><value><int>0</int></value></item><item><key><string>Recycling Machine</string></key><value><int>0</int></value></item><item><key><string>Worm Bin</string></key><value><int>0</int></value></item><item><key><string>Deluxe Worm Bin</string></key><value><int>0</int></value></item><item><key><string>Bait Maker</string></key><value><int>0</int></value></item><item><key><string>Fish Smoker</string></key><value><int>0</int></value></item><item><key><string>Preserves Jar</string></key><value><int>0</int></value></item><item><key><string>Charcoal Kiln</string></key><value><int>0</int></value></item><item><key><string>Tapper</string></key><value><int>0</int></value></item><item><key><string>Mushroom Log</string></key><value><int>0</int></value></item><item><key><string>Lightning Rod</string></key><value><int>0</int></value></item><item><key><string>Slime Incubator</string></key><value><int>0</int></value></item><item><key><string>Slime Egg-Press</string></key><value><int>0</int></value></item><item><key><string>Crystalarium</string></key><value><int>0</int></value></item><item><key><string>Mini-Jukebox</string></key><value><int>0</int></value></item><item><key><string>Sprinkler</string></key><value><int>0</int></value></item><item><key><string>Quality Sprinkler</string></key><value><int>0</int></value></item><item><key><string>Iridium Sprinkler</string></key><value><int>0</int></value></item><item><key><string>Staircase</string></key><value><int>0</int></value></item><item><key><string>Flute Block</string></key><value><int>0</int></value></item><item><key><string>Drum Block</string></key><value><int>0</int></value></item><item><key><string>Basic Fertilizer</string></key><value><int>0</int></value></item><item><key><string>Tree Fertilizer</string></key><value><int>0</int></value></item><item><key><string>Mystic Tree Seed</string></key><value><int>0</int></value></item><item><key><string>Quality Fertilizer</string></key><value><int>0</int></value></item><item><key><string>Basic Retaining Soil</string></key><value><int>0</int></value></item><item><key><string>Quality Retaining Soil</string></key><value><int>0</int></value></item><item><key><string>Speed-Gro</string></key><value><int>0</int></value></item><item><key><string>Deluxe Speed-Gro</string></key><value><int>0</int></value></item><item><key><string>Hyper Speed-Gro</string></key><value><int>0</int></value></item><item><key><string>Deluxe Fertilizer</string></key><value><int>0</int></value></item><item><key><string>Deluxe Retaining Soil</string></key><value><int>0</int></value></item><item><key><string>Cherry Bomb</string></key><value><int>0</int></value></item><item><key><string>Bomb</string></key><value><int>0</int></value></item><item><key><string>Mega Bomb</string></key><value><int>0</int></value></item><item><key><string>Explosive Ammo</string></key><value><int>0</int></value></item><item><key><string>Transmute (Fe)</string></key><value><int>0</int></value></item><item><key><string>Transmute (Au)</string></key><value><int>0</int></value></item><item><key><string>Ancient Seeds</string></key><value><int>0</int></value></item><item><key><string>Wild Seeds (Sp)</string></key><value><int>0</int></value></item><item><key><string>Wild Seeds (Su)</string></key><value><int>0</int></value></item><item><key><string>Wild Seeds (Fa)</string></key><value><int>0</int></value></item><item><key><string>Wild Seeds (Wi)</string></key><value><int>0</int></value></item><item><key><string>Fiber Seeds</string></key><value><int>0</int></value></item><item><key><string>Tea Sapling</string></key><value><int>0</int></value></item><item><key><string>Warp Totem: Farm</string></key><value><int>0</int></value></item><item><key><string>Warp Totem: Mountains</string></key><value><int>0</int></value></item><item><key><string>Warp Totem: Beach</string></key><value><int>0</int></value></item><item><key><string>Warp Totem: Desert</string></key><value><int>0</int></value></item><item><key><string>Warp Totem: Island</string></key><value><int>0</int></value></item><item><key><string>Rain Totem</string></key><value><int>0</int></value></item><item><key><string>Treasure Totem</string></key><value><int>0</int></value></item><item><key><string>Cookout Kit</string></key><value><int>0</int></value></item><item><key><string>Tent Kit</string></key><value><int>0</int></value></item><item><key><string>Field Snack</string></key><value><int>0</int></value></item><item><key><string>Statue Of Blessings</string></key><value><int>0</int></value></item><item><key><string>Statue Of The Dwarf King</string></key><value><int>0</int></value></item><item><key><string>Jack-O-Lantern</string></key><value><int>0</int></value></item><item><key><string>Wood Floor</string></key><value><int>0</int></value></item><item><key><string>Straw Floor</string></key><value><int>0</int></value></item><item><key><string>Weathered Floor</string></key><value><int>0</int></value></item><item><key><string>Rustic Plank Floor</string></key><value><int>0</int></value></item><item><key><string>Crystal Floor</string></key><value><int>0</int></value></item><item><key><string>Stone Floor</string></key><value><int>0</int></value></item><item><key><string>Stone Walkway Floor</string></key><value><int>0</int></value></item><item><key><string>Brick Floor</string></key><value><int>0</int></value></item><item><key><string>Stepping Stone Path</string></key><value><int>0</int></value></item><item><key><string>Crystal Path</string></key><value><int>0</int></value></item><item><key><string>Bait</string></key><value><int>0</int></value></item><item><key><string>Deluxe Bait</string></key><value><int>0</int></value></item><item><key><string>Wild Bait</string></key><value><int>0</int></value></item><item><key><string>Challenge Bait</string></key><value><int>0</int></value></item><item><key><string>Magnet</string></key><value><int>0</int></value></item><item><key><string>Spinner</string></key><value><int>0</int></value></item><item><key><string>Dressed Spinner</string></key><value><int>0</int></value></item><item><key><string>Trap Bobber</string></key><value><int>0</int></value></item><item><key><string>Sonar Bobber</string></key><value><int>0</int></value></item><item><key><string>Cork Bobber</string></key><value><int>0</int></value></item><item><key><string>Treasure Hunter</string></key><value><int>0</int></value></item><item><key><string>Barbed Hook</string></key><value><int>0</int></value></item><item><key><string>Oil Of Garlic</string></key><value><int>0</int></value></item><item><key><string>Life Elixir</string></key><value><int>0</int></value></item><item><key><string>Crab Pot</string></key><value><int>0</int></value></item><item><key><string>Iridium Band</string></key><value><int>0</int></value></item><item><key><string>Wedding Ring</string></key><value><int>0</int></value></item><item><key><string>Ring of Yoba</string></key><value><int>0</int></value></item><item><key><string>Sturdy Ring</string></key><value><int>0</int></value></item><item><key><string>Warrior Ring</string></key><value><int>0</int></value></item><item><key><string>Tub o' Flowers</string></key><value><int>0</int></value></item><item><key><string>Wooden Brazier</string></key><value><int>0</int></value></item><item><key><string>Wicked Statue</string></key><value><int>0</int></value></item><item><key><string>Stone Brazier</string></key><value><int>0</int></value></item><item><key><string>Gold Brazier</string></key><value><int>0</int></value></item><item><key><string>Stump Brazier</string></key><value><int>0</int></value></item><item><key><string>Carved Brazier</string></key><value><int>0</int></value></item><item><key><string>Skull Brazier</string></key><value><int>0</int></value></item><item><key><string>Barrel Brazier</string></key><value><int>0</int></value></item><item><key><string>Marble Brazier</string></key><value><int>0</int></value></item><item><key><string>Wood Lamp-post</string></key><value><int>0</int></value></item><item><key><string>Iron Lamp-post</string></key><value><int>0</int></value></item><item><key><string>Fairy Dust</string></key><value><int>0</int></value></item><item><key><string>Bug Steak</string></key><value><int>0</int></value></item><item><key><string>Quality Bobber</string></key><value><int>0</int></value></item><item><key><string>Monster Musk</string></key><value><int>0</int></value></item><item><key><string>Mini-Obelisk</string></key><value><int>0</int></value></item><item><key><string>Farm Computer</string></key><value><int>0</int></value></item><item><key><string>Ostrich Incubator</string></key><value><int>0</int></value></item><item><key><string>Geode Crusher</string></key><value><int>0</int></value></item><item><key><string>Solar Panel</string></key><value><int>0</int></value></item><item><key><string>Bone Mill</string></key><value><int>0</int></value></item><item><key><string>Thorns Ring</string></key><value><int>0</int></value></item><item><key><string>Glowstone Ring</string></key><value><int>0</int></value></item><item><key><string>Heavy Tapper</string></key><value><int>0</int></value></item><item><key><string>Magic Bait</string></key><value><int>0</int></value></item><item><key><string>Hopper</string></key><value><int>0</int></value></item></craftingRecipes>`;
+const FULL_COOKING_RECIPES = `<cookingRecipes><item><key><string>Fried Egg</string></key><value><int>0</int></value></item><item><key><string>Omelet</string></key><value><int>0</int></value></item><item><key><string>Salad</string></key><value><int>0</int></value></item><item><key><string>Cheese Cauli.</string></key><value><int>0</int></value></item><item><key><string>Baked Fish</string></key><value><int>0</int></value></item><item><key><string>Parsnip Soup</string></key><value><int>0</int></value></item><item><key><string>Vegetable Stew</string></key><value><int>0</int></value></item><item><key><string>Complete Breakfast</string></key><value><int>0</int></value></item><item><key><string>Fried Calamari</string></key><value><int>0</int></value></item><item><key><string>Lucky Lunch</string></key><value><int>0</int></value></item><item><key><string>Fried Mushroom</string></key><value><int>0</int></value></item><item><key><string>Pizza</string></key><value><int>0</int></value></item><item><key><string>Bean Hotpot</string></key><value><int>0</int></value></item><item><key><string>Glazed Yams</string></key><value><int>0</int></value></item><item><key><string>Carp Surprise</string></key><value><int>0</int></value></item><item><key><string>Hashbrowns</string></key><value><int>0</int></value></item><item><key><string>Pancakes</string></key><value><int>0</int></value></item><item><key><string>Salmon Dinner</string></key><value><int>0</int></value></item><item><key><string>Fish Taco</string></key><value><int>0</int></value></item><item><key><string>Crispy Bass</string></key><value><int>0</int></value></item><item><key><string>Pepper Poppers</string></key><value><int>0</int></value></item><item><key><string>Bread</string></key><value><int>0</int></value></item><item><key><string>Tom Kha Soup</string></key><value><int>0</int></value></item><item><key><string>Trout Soup</string></key><value><int>0</int></value></item><item><key><string>Chocolate Cake</string></key><value><int>0</int></value></item><item><key><string>Pink Cake</string></key><value><int>0</int></value></item><item><key><string>Rhubarb Pie</string></key><value><int>0</int></value></item><item><key><string>Cookies</string></key><value><int>0</int></value></item><item><key><string>Spaghetti</string></key><value><int>0</int></value></item><item><key><string>Fried Eel</string></key><value><int>0</int></value></item><item><key><string>Spicy Eel</string></key><value><int>0</int></value></item><item><key><string>Sashimi</string></key><value><int>0</int></value></item><item><key><string>Maki Roll</string></key><value><int>0</int></value></item><item><key><string>Tortilla</string></key><value><int>0</int></value></item><item><key><string>Red Plate</string></key><value><int>0</int></value></item><item><key><string>Eggplant Parm.</string></key><value><int>0</int></value></item><item><key><string>Rice Pudding</string></key><value><int>0</int></value></item><item><key><string>Ice Cream</string></key><value><int>0</int></value></item><item><key><string>Blueberry Tart</string></key><value><int>0</int></value></item><item><key><string>Autumn's Bounty</string></key><value><int>0</int></value></item><item><key><string>Pumpkin Soup</string></key><value><int>0</int></value></item><item><key><string>Super Meal</string></key><value><int>0</int></value></item><item><key><string>Cran. Sauce</string></key><value><int>0</int></value></item><item><key><string>Stuffing</string></key><value><int>0</int></value></item><item><key><string>Farmer's Lunch</string></key><value><int>0</int></value></item><item><key><string>Survival Burger</string></key><value><int>0</int></value></item><item><key><string>Dish o' The Sea</string></key><value><int>0</int></value></item><item><key><string>Miner's Treat</string></key><value><int>0</int></value></item><item><key><string>Roots Platter</string></key><value><int>0</int></value></item><item><key><string>Algae Soup</string></key><value><int>0</int></value></item><item><key><string>Pale Broth</string></key><value><int>0</int></value></item><item><key><string>Plum Pudding</string></key><value><int>0</int></value></item><item><key><string>Artichoke Dip</string></key><value><int>0</int></value></item><item><key><string>Stir Fry</string></key><value><int>0</int></value></item><item><key><string>Roasted Hazelnuts</string></key><value><int>0</int></value></item><item><key><string>Pumpkin Pie</string></key><value><int>0</int></value></item><item><key><string>Radish Salad</string></key><value><int>0</int></value></item><item><key><string>Fruit Salad</string></key><value><int>0</int></value></item><item><key><string>Blackberry Cobbler</string></key><value><int>0</int></value></item><item><key><string>Cranberry Candy</string></key><value><int>0</int></value></item><item><key><string>Bruschetta</string></key><value><int>0</int></value></item><item><key><string>Fiddlehead Risotto</string></key><value><int>0</int></value></item><item><key><string>Coleslaw</string></key><value><int>0</int></value></item><item><key><string>Poppyseed Muffin</string></key><value><int>0</int></value></item><item><key><string>Chowder</string></key><value><int>0</int></value></item><item><key><string>Lobster Bisque</string></key><value><int>0</int></value></item><item><key><string>Escargot</string></key><value><int>0</int></value></item><item><key><string>Fish Stew</string></key><value><int>0</int></value></item><item><key><string>Maple Bar</string></key><value><int>0</int></value></item><item><key><string>Crab Cakes</string></key><value><int>0</int></value></item><item><key><string>Triple Shot Espresso</string></key><value><int>0</int></value></item><item><key><string>Shrimp Cocktail</string></key><value><int>0</int></value></item><item><key><string>Seafoam Pudding</string></key><value><int>0</int></value></item><item><key><string>Ginger Ale</string></key><value><int>0</int></value></item><item><key><string>Banana Pudding</string></key><value><int>0</int></value></item><item><key><string>Mango Sticky Rice</string></key><value><int>0</int></value></item><item><key><string>Poi</string></key><value><int>0</int></value></item><item><key><string>Tropical Curry</string></key><value><int>0</int></value></item><item><key><string>Squid Ink Ravioli</string></key><value><int>0</int></value></item><item><key><string>Moss Soup</string></key><value><int>0</int></value></item></cookingRecipes>`;
+// ===== 核心修改函数 =====
+function modifySave(xml, mode) {
+    log("开始修改存档...", "log-info");
+    if (mode === "backpack") {
+        xml = safeRep(xml, /<maxItems>\d+<\/maxItems>/, "<maxItems>36</maxItems>", "背包扩容至36格");
+        log("✅ 仅扩容背包完成！", "log-ok");
+        return xml;
+    }
+    // 1. 钓鱼满级
+    if (document.getElementById("fishingMax").checked) {
+        xml = safeRep(xml, /<fishingLevel>\d+<\/fishingLevel>/, "<fishingLevel>60</fishingLevel>", "钓鱼等级→60");
+        xml = safeRep(xml, /<fishingExperience>\d+<\/fishingExperience>/, "<fishingExperience>99999</fishingExperience>", "钓鱼经验→99999");
+        xml = safeRep(xml, /<fishingBiteTimer>\d+<\/fishingBiteTimer>/, "<fishingBiteTimer>1</fishingBiteTimer>", "咬钩时间→1");
+        xml = safeRep(xml, /<perfectCatchChance>\d+<\/perfectCatchChance>/, "<perfectCatchChance>1</perfectCatchChance>", "完美捕获率→100%");
+        xml = safeRep(xml, /<experiencePoints>[\s\S]*?<\/experiencePoints>/, "<experiencePoints><int>99999</int><int>99999</int><int>99999</int><int>99999</int><int>99999</int></experiencePoints>", "经验容器→全99999");
+        log("✅ 钓鱼满级完成", "log-ok");
+    }
+    // 2. 角色属性
+    if (document.getElementById("healthMax").checked) {
+        xml = safeRep(xml, /<health>\d+<\/health>/, "<health>9999</health>", "当前血量→9999");
+        xml = safeRep(xml, /<maxHealth>\d+<\/maxHealth>/, "<maxHealth>9999</maxHealth>", "最大血量→9999");
+    }
+    if (document.getElementById("energyMax").checked) {
+        xml = safeRep(xml, /<stamina>\d+<\/stamina>/, "<stamina>9508</stamina>", "体力→9508");
+        xml = safeRep(xml, /<maxStamina>\d+<\/maxStamina>/, "<maxStamina>9508</maxStamina>", "最大体力→9508");
+    }
+    if (document.getElementById("luckMax").checked) {
+        xml = safeRep(xml, /<luck>\d+<\/luck>/, "<luck>100</luck>", "幸运→100");
+    }
+    if (document.getElementById("moneyMax").checked) {
+        xml = safeRep(xml, /<money>\d+<\/money>/, "<money>99999998</money>", "金币→99999998");
+    }
+    // 3. 资源&背包
+    if (document.getElementById("backpack36").checked) {
+        xml = safeRep(xml, /<maxItems>\d+<\/maxItems>/, "<maxItems>36</maxItems>", "背包→36格");
+    }
+    if (document.getElementById("walnutsMax").checked) {
+        xml = safeRep(xml, /<goldenWalnuts>\d+<\/goldenWalnuts>/, "<goldenWalnuts>130</goldenWalnuts>", "金核桃→130");
+    }
+    if (document.getElementById("qiMax").checked) {
+        xml = safeRep(xml, /<qiCoins>\d+<\/qiCoins>/, "<qiCoins>999999</qiCoins>", "齐币→999999");
+        xml = safeRep(xml, /<qiGems>\d+<\/qiGems>/, "<qiGems>999999</qiGems>", "齐钻→999999");
+    }
+    if (document.getElementById("clubMax").checked) {
+        xml = safeRep(xml, /<clubCoins>\d+<\/clubCoins>/, "<clubCoins>99999</clubCoins>", "俱乐部硬币→99999");
+    }
+    // 4. 农具替换
+    if (document.getElementById("toolsIridium").checked) {
+        xml = safeRep(xml, /<Item xsi:type="Axe">[\s\S]*?<\/Item>/, TOOL_IRIDIUM_AXE, "斧头→铱金斧头");
+        xml = safeRep(xml, /<Item xsi:type="Hoe">[\s\S]*?<\/Item>/, TOOL_IRIDIUM_HOE, "锄头→铱金锄头");
+        xml = safeRep(xml, /<Item xsi:type="Pickaxe">[\s\S]*?<\/Item>/, TOOL_IRIDIUM_PICKAXE, "十字镐→铱金十字镐");
+        xml = safeRep(xml, /<Item xsi:type="WateringCan">[\s\S]*?<\/Item>/, TOOL_IRIDIUM_WATERINGCAN, "喷壶→铱金喷壶");
+        log("✅ 农具升级完成", "log-ok");
+    }
+    // 5. 道具添加
+    const itemsToAdd = [];
+    if (document.getElementById("returnScepter").checked) itemsToAdd.push(ITEM_RETURN_SCEPTER);
+    if (document.getElementById("iridiumRod").checked) itemsToAdd.push(ITEM_IRIDIUM_ROD);
+    if (document.getElementById("emptyChest").checked) itemsToAdd.push(ITEM_EMPTY_CHEST);
+    if (document.getElementById("emptyChest").checked) itemsToAdd.push(TOOL_IRIDIUM_SCYTHE);
+    // 新增3类资源
+    if (itemsToAdd.length > 0) {
+        xml = replaceEmptyItems(xml, itemsToAdd);
+        log("✅ 道具添加完成", "log-ok");
+    }
+    // 6. 技能全满
+    if (document.getElementById("allSkills").checked) {
+        const skills = ["farming",  "foraging", "mining", "combat"];
+        skills.forEach(function(skill) {
+            xml = safeRep(xml, new RegExp("<" + skill + "Level>\\d+</" + skill + "Level>"), "<" + skill + "Level>10</" + skill + "Level>", skill + "等级→10");
+            xml = safeRep(xml, new RegExp("<" + skill + "Experience>\\d+</" + skill + "Experience>"), "<" + skill + "Experience>99999</" + skill + "Experience>", skill + "经验→99999");
+        });
+        log("✅ 5项技能全满完成", "log-ok");
+    }
+    // 7. NPC好感度
+    if (document.getElementById("npcMax").checked) {
+        xml = safeRep(xml, /<friendshipData>[\s\S]*?<\/friendshipData>/, NPC_FRIENDSHIP_XML, "NPC好感度→全满(34位)");
+    }
+    // 8. 社区献祭 —— 方案A纯净CC路线（完整修复）
+    if (document.getElementById("community").checked) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(xml, "text/xml");
+        // 8a. 移除 Joja 邮件标记
+        const jojaStrings = [
+            "JojaMember",
+            "jojaVault","jojaPantry","jojaCraftsRoom","jojaFishTank","jojaBoilerRoom",
+            "jojaCommunityDevelopment","ccMovieTheaterJoja"
+        ];
+        const mailReceived = doc.querySelector("mailReceived");
+        if (mailReceived) {
+            let removed = 0;
+            mailReceived.querySelectorAll("string").forEach(s => {
+                if (jojaStrings.includes(s.textContent.trim())) {
+                    s.remove();
+                    removed++;
+                }
+            });
+            if (removed > 0) log("🗑️ 移除 " + removed + " 个 Joja 邮件标记", "log-ok");
+        }
+        // 8b. 确保 CC 关键邮件存在
+        const requiredMails = [
+            "button_tut_1",
+            "ccDoorUnlock","canReadJunimoText","seenJunimoNote",
+            "ccPantry","ccCraftsRoom","ccFishTank","ccBoilerRoom","ccVault","ccBulletin",
+            "ccIsComplete","ccBulletinThankYou","abandonedJojaMartAccessible"
+        ];
+        if (mailReceived) {
+            const existing = new Set();
+            mailReceived.querySelectorAll("string").forEach(s => existing.add(s.textContent.trim()));
+            let added = 0;
+            requiredMails.forEach(mail => {
+                if (!existing.has(mail)) {
+                    const el = doc.createElement("string");
+                    el.textContent = mail;
+                    mailReceived.appendChild(el);
+                    added++;
+                }
+            });
+            if (added > 0) log("📬 添加 " + added + " 封 CC 邮件", "log-ok");
+        }
+        // 8c. 状态标签
+        const stateTags = {
+            "communityCenterCompleted":"true",
+            "communityCenterRestored":"true",
+            "hasReadJunimoText":"true"
+        };
+        Object.entries(stateTags).forEach(([tag,val]) => {
+            const el = doc.querySelector(tag);
+            if (el && el.textContent !== val) { el.textContent = val; log("✅ " + tag + " → " + val, "log-ok"); }
+        });
+        // 8d. areasComplete 全 true
+        doc.querySelectorAll("areasComplete").forEach(ac => {
+            let count = 0;
+            ac.querySelectorAll("boolean").forEach(b => {
+                if (b.textContent.trim() === "false") { b.textContent = "true"; count++; }
+            });
+            if (count > 0) log("✅ areasComplete：" + count + " 个房间标记完成", "log-ok");
+        });
+        // 8e. bundles 全 submitted
+        const allBundles = doc.querySelectorAll("bundles item");
+        let completedCount = 0;
+        allBundles.forEach((item) => {
+            const value = item.querySelector("value ArrayOfBoolean");
+            if (!value) return;
+            const booleans = value.querySelectorAll("boolean");
+            let changed = 0;
+            booleans.forEach((b) => {
+                if (b.textContent.trim() === "false") { b.textContent = "true"; changed++; }
+            });
+            if (changed > 0) {
+                completedCount++;
+                const keyNum = item.querySelector("key int")?.textContent || "?";
+                log("✅ Bundle #" + keyNum + "：" + changed + " 个物品已提交", "log-ok");
+            }
+        });
+        if (completedCount > 0) log("📦 共完成 " + completedCount + " 个献祭包", "log-ok");
+        // 8f. bundleRewards 清洗
+        const bundles_keys = doc.querySelectorAll("bundles item key int");
+        const validKeys = new Set();
+        bundles_keys.forEach(k => validKeys.add(k.textContent.trim()));
+        const rewards = doc.querySelectorAll("bundleRewards item");
+        let removedRewards = 0;
+        rewards.forEach((item) => {
+            const key = item.querySelector("key int");
+            if (key && !validKeys.has(key.textContent.trim())) { item.remove(); removedRewards++; }
+        });
+        if (removedRewards > 0) log("🧹 移除 " + removedRewards + " 个无效 bundleRewards", "log-ok");
+        const reward36 = doc.querySelector('bundleRewards item key int[textContent="36"]');
+        if (reward36) {
+            const val = reward36.parentElement.querySelector("value boolean");
+            if (val && val.textContent === "true") { val.textContent = "false"; log("🛡️ bundleRewards[36] 修正为 false", "log-ok"); }
+        }
+        const serializer = new XMLSerializer();
+        xml = serializer.serializeToString(doc);
+        log("✅ 社区献祭全部完成（方案A纯净CC路线）", "log-ok");
+    }
+    // 9. 温室
+    if (document.getElementById("greenhouse").checked) {
+        xml = safeRep(xml, /<greenhouseUnlocked>false<\/greenhouseUnlocked>/, "<greenhouseUnlocked>true</greenhouseUnlocked>", "温室→解锁");
+    }
+    // 10. 姜岛全解锁（完整版）
+    if (document.getElementById("gingerIsland").checked) {
+        const islandFixes = [
+            ["gotLeoIntro","true"],
+            ["removedWestTurtle","true"],
+            ["removedNorthTurtle","true"],
+            ["islandFarmHouseBuilt","true"],
+            ["resortBuilt","true"],
+            ["gingerIslandUnlocked","true"]
+        ];
+        islandFixes.forEach(([tag,val]) => {
+            const regex = new RegExp("<" + tag + ">false</" + tag + ">");
+            if (regex.test(xml)) {
+                xml = xml.replace(regex, "<" + tag + ">" + val + "</" + tag + ">");
+                log("✅ " + tag + " → " + val, "log-ok");
+            } else {
+                const regex2 = new RegExp("<" + tag + ">true</" + tag + ">");
+                if (!regex2.test(xml)) {
+                    log("⚠️ 未找到 <" + tag + "> 标签，跳过", "log-err");
+                }
+            }
+        });
+        xml = safeRep(xml, /<goldenWalnuts>\d+<\/goldenWalnuts>/, "<goldenWalnuts>130</goldenWalnuts>", "金核桃→130");
+        xml = safeRep(xml, /<qiCoins>\d+<\/qiCoins>/, "<qiCoins>99999</qiCoins>", "齐币→99999");
+        log("✅ 姜岛全解锁完成", "log-ok");
+    }
+    // ===== 新增功能 =====
+    // 11. 小屋满级（厨房+酒窖+婴儿房+家具坐标修复）
+    if (document.getElementById("houseMax").checked) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(xml, "text/xml");
+        let kitchen = doc.getElementsByTagName("kitchenBuilt")[0];
+        if (kitchen) { kitchen.textContent = "true"; log("✅ 厨房已解锁", "log-ok"); }
+        let cellarBuilt = doc.getElementsByTagName("cellarBuilt")[0];
+        if (cellarBuilt) { cellarBuilt.textContent = "true"; log("✅ 酒窖(cellarBuilt)已解锁", "log-ok"); }
+        let hasCellar = doc.getElementsByTagName("hasCellar")[0];
+        if (hasCellar) { hasCellar.textContent = "true"; log("✅ 酒窖(hasCellar)已解锁", "log-ok"); }
+        let nursery = doc.getElementsByTagName("nursery")[0];
+        if (nursery) { nursery.textContent = "true"; log("✅ 婴儿房已解锁", "log-ok"); }
+        let houseLevel = doc.getElementsByTagName("houseUpgradeLevel")[0];
+        if (houseLevel) { houseLevel.textContent = "3"; log("✅ 房屋等级→3(满级)", "log-ok"); }
+        let upgradeLevel = doc.getElementsByTagName("upgradeLevel")[0];
+        if (upgradeLevel) { upgradeLevel.textContent = "3"; log("✅ upgradeLevel→3", "log-ok"); }
+        const serializer = new XMLSerializer();
+        xml = serializer.serializeToString(doc);
+        xml = fixFurniture(xml);
+        log("✅ 小屋满级完成（厨房+酒窖+婴儿房+家具坐标修复）", "log-ok");
+    }
+    // 12. 全制造配方解锁
+    if (document.getElementById("craftingRecipes").checked) {
+        xml = xml.replace(/<craftingRecipes>[\s\S]*?<\/craftingRecipes>/, FULL_CRAFTING_RECIPES);
+        log("✅ 全制造配方解锁完成", "log-ok");
+    }
+    // 13. 全烹饪配方解锁
+    if (document.getElementById("cookingRecipes").checked) {
+        xml = xml.replace(/<cookingRecipes>[\s\S]*?<\/cookingRecipes>/, FULL_COOKING_RECIPES);
+        log("✅ 全烹饪配方解锁完成", "log-ok");
+    }
+// 14. 插入室外双箱子（原坐标 X76 Y19, X76 Y20）
+    if (document.getElementById("outdoorChests").checked) {
+        // 箱子1 原坐标 X76 Y19
+        const box1 = `
+<item>
+<key>
+<Vector2>
+<X>76</X>
+<Y>19</Y>
+</Vector2>
+</key>
+<value>
+<Object xsi:type="Chest">
+<isLostItem>false</isLostItem>
+<category>-9</category>
+<hasBeenInInventory>false</hasBeenInInventory>
+<name>Chest</name>
+<parentSheetIndex>130</parentSheetIndex>
+<itemId>130</itemId>
+<specialItem>false</specialItem>
+<isRecipe>false</isRecipe>
+<quality>0</quality>
+<stack>1</stack>
+<SpecialVariable>0</SpecialVariable>
+<tileLocation>
+<X>76</X>
+<Y>19</Y>
+</tileLocation>
+<owner>0</owner>
+<type>Crafting</type>
+<canBeSetDown>true</canBeSetDown>
+<canBeGrabbed>true</canBeGrabbed>
+<isSpawnedObject>false</isSpawnedObject>
+<questItem>false</questItem>
+<isOn>true</isOn>
+<fragility>0</fragility>
+<price>0</price>
+<edibility>-300</edibility>
+<bigCraftable>true</bigCraftable>
+<setOutdoors>true</setOutdoors>
+<setIndoors>true</setIndoors>
+<readyForHarvest>false</readyForHarvest>
+<showNextIndex>false</showNextIndex>
+<flipped>false</flipped>
+<isLamp>false</isLamp>
+<minutesUntilReady>0</minutesUntilReady>
+<boundingBox>
+<X>4864</X>
+<Y>1216</Y>
+<Width>64</Width>
+<Height>64</Height>
+<Location>
+<X>4864</X>
+<Y>1216</Y>
+</Location>
+<Size>
+<X>64</X>
+<Y>64</Y>
+</Size>
+</boundingBox>
+<scale>
+<X>0</X>
+<Y>0</Y>
+</scale>
+<uses>0</uses>
+<destroyOvernight>false</destroyOvernight>
+<currentLidFrame>131</currentLidFrame>
+<lidFrameCount>
+<int>5</int>
+</lidFrameCount>
+<frameCounter>-1</frameCounter>
+<items>
+<Item xsi:type="Furniture">
+<isLostItem>false</isLostItem>
+<category>0</category>
+<hasBeenInInventory>true</hasBeenInInventory>
+<name>Leah's Sculpture</name>
+<parentSheetIndex>1306</parentSheetIndex>
+<itemId>1306</itemId>
+<specialItem>false</specialItem>
+<isRecipe>false</isRecipe>
+<quality>0</quality>
+<stack>1</stack>
+<SpecialVariable>0</SpecialVariable>
+<tileLocation>
+<X>0</X>
+<Y>0</Y>
+</tileLocation>
+<owner>0</owner>
+<canBeSetDown>false</canBeSetDown>
+<canBeGrabbed>true</canBeGrabbed>
+<isSpawnedObject>false</isSpawnedObject>
+<questItem>false</questItem>
+<isOn>false</isOn>
+<fragility>0</fragility>
+<price>500</price>
+<edibility>-300</edibility>
+<bigCraftable>false</bigCraftable>
+<setOutdoors>false</setOutdoors>
+<setIndoors>false</setIndoors>
+<readyForHarvest>false</readyForHarvest>
+<showNextIndex>false</showNextIndex>
+<flipped>false</flipped>
+<isLamp>false</isLamp>
+<minutesUntilReady>0</minutesUntilReady>
+<boundingBox>
+<X>0</X>
+<Y>0</Y>
+<Width>64</Width>
+<Height>64</Height>
+<Location>
+<X>0</X>
+<Y>0</Y>
+</Location>
+<Size>
+<X>64</X>
+<Y>64</Y>
+</Size>
+</boundingBox>
+<scale>
+<X>0</X>
+<Y>0</Y>
+</scale>
+<uses>0</uses>
+<destroyOvernight>false</destroyOvernight>
+<furniture_type>8</furniture_type>
+<rotations>1</rotations>
+<currentRotation>0</currentRotation>
+<sourceRect>
+<X>416</X>
+<Y>640</Y>
+<Width>16</Width>
+<Height>32</Height>
+<Location>
+<X>416</X>
+<Y>640</Y>
+</Location>
+<Size>
+<X>16</X>
+<Y>32</Y>
+</Size>
+</sourceRect>
+<defaultSourceRect>
+<X>416</X>
+<Y>640</Y>
+<Width>16</Width>
+<Height>32</Height>
+<Location>
+<X>416</X>
+<Y>640</Y>
+</Location>
+<Size>
+<X>16</X>
+<Y>32</Y>
+</Size>
+</defaultSourceRect>
+<defaultBoundingBox>
+<X>0</X>
+<Y>0</Y>
+<Width>64</Width>
+<Height>64</Height>
+<Location>
+<X>0</X>
+<Y>0</Y>
+</Location>
+<Size>
+<X>64</X>
+<Y>64</Y>
+</Size>
+</defaultBoundingBox>
+<drawHeldObjectLow>false</drawHeldObjectLow>
+</Item>
+<Item xsi:type="MeleeWeapon"><name>Infinity Gavel</name><itemId>63</itemId><stack>1</stack><quality>0</quality><isRecipe>false</isRecipe><price>0</price><parentSheetIndex>63</parentSheetIndex><indexInTileSheet>63</indexInTileSheet><category>-98</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><minDamage>100</minDamage><maxDamage>120</maxDamage><speed>-4</speed><addedPrecision>0</addedPrecision><addedDefense>1</addedDefense><addedAreaOfEffect>0</addedAreaOfEffect><knockback>1</knockback><critChance>0.02</critChance><critMultiplier>3</critMultiplier></Item>
+<Item xsi:type="Slingshot"><isLostItem>false</isLostItem><category>-99</category><hasBeenInInventory>true</hasBeenInInventory><name>Galaxy Slingshot</name><itemId>34</itemId><specialItem>false</specialItem><isRecipe>false</isRecipe><quality>0</quality><stack>1</stack><SpecialVariable>0</SpecialVariable><initialParentTileIndex>34</initialParentTileIndex><currentParentTileIndex>34</currentParentTileIndex><indexOfMenuItemView>34</indexOfMenuItemView><instantUse>false</instantUse><isEfficient>false</isEfficient><animationSpeedModifier>1</animationSpeedModifier><swingTicker>244842</swingTicker><upgradeLevel>0</upgradeLevel><numAttachmentSlots>1</numAttachmentSlots><attachments><Object xsi:nil="true" /></attachments><InitialParentTileIndex>34</InitialParentTileIndex><IndexOfMenuItemView>34</IndexOfMenuItemView><InstantUse>false</InstantUse><IsEfficient>false</IsEfficient><AnimationSpeedModifier>1</AnimationSpeedModifier></Item>
+<Item xsi:type="MeleeWeapon"><isLostItem>false</isLostItem><category>-98</category><hasBeenInInventory>true</hasBeenInInventory><name>Galaxy Dagger</name><itemId>23</itemId><specialItem>false</specialItem><isRecipe>false</isRecipe><quality>0</quality><stack>1</stack><SpecialVariable>0</SpecialVariable><initialParentTileIndex>23</initialParentTileIndex><currentParentTileIndex>23</currentParentTileIndex><indexOfMenuItemView>23</indexOfMenuItemView><instantUse>false</instantUse><isEfficient>false</isEfficient><animationSpeedModifier>1</animationSpeedModifier><swingTicker>448499</swingTicker><upgradeLevel>0</upgradeLevel><numAttachmentSlots>0</numAttachmentSlots><attachments /><InitialParentTileIndex>23</InitialParentTileIndex><IndexOfMenuItemView>23</IndexOfMenuItemView><InstantUse>false</InstantUse><IsEfficient>false</IsEfficient><AnimationSpeedModifier>1</AnimationSpeedModifier><type>1</type><minDamage>30</minDamage><maxDamage>40</maxDamage><speed>3</speed><addedPrecision>0</addedPrecision><addedDefense>0</addedDefense><addedAreaOfEffect>0</addedAreaOfEffect><knockback>1</knockback><critChance>0.02</critChance><critMultiplier>3</critMultiplier><isOnSpecial>false</isOnSpecial></Item>
+<Item xsi:type="MeleeWeapon"><isLostItem>false</isLostItem><category>-98</category><hasBeenInInventory>true</hasBeenInInventory><name>Galaxy Sword</name><itemId>4</itemId><specialItem>false</specialItem><isRecipe>false</isRecipe><quality>0</quality><stack>1</stack><SpecialVariable>0</SpecialVariable><initialParentTileIndex>4</initialParentTileIndex><currentParentTileIndex>4</currentParentTileIndex><indexOfMenuItemView>4</indexOfMenuItemView><instantUse>false</instantUse><isEfficient>false</isEfficient><animationSpeedModifier>1</animationSpeedModifier><swingTicker>11026</swingTicker><upgradeLevel>0</upgradeLevel><numAttachmentSlots>0</numAttachmentSlots><attachments /><InitialParentTileIndex>4</InitialParentTileIndex><IndexOfMenuItemView>4</IndexOfMenuItemView><InstantUse>false</InstantUse><IsEfficient>false</IsEfficient><AnimationSpeedModifier>1</AnimationSpeedModifier><type>3</type><minDamage>60</minDamage><maxDamage>80</maxDamage><speed>8</speed><addedPrecision>0</addedPrecision><addedDefense>0</addedDefense><addedAreaOfEffect>0</addedAreaOfEffect><knockback>1</knockback><critChance>0.02</critChance><critMultiplier>3</critMultiplier><isOnSpecial>false</isOnSpecial></Item>
+<Item xsi:type="MeleeWeapon"><isLostItem>false</isLostItem><category>-98</category><hasBeenInInventory>true</hasBeenInInventory><name>Galaxy Hammer</name><itemId>29</itemId><specialItem>false</specialItem><isRecipe>false</isRecipe><quality>0</quality><stack>1</stack><SpecialVariable>0</SpecialVariable><initialParentTileIndex>29</initialParentTileIndex><currentParentTileIndex>29</currentParentTileIndex><indexOfMenuItemView>29</indexOfMenuItemView><instantUse>false</instantUse><isEfficient>false</isEfficient><animationSpeedModifier>1</animationSpeedModifier><swingTicker>631825</swingTicker><upgradeLevel>0</upgradeLevel><numAttachmentSlots>0</numAttachmentSlots><attachments /><InitialParentTileIndex>29</InitialParentTileIndex><IndexOfMenuItemView>29</IndexOfMenuItemView><InstantUse>false</InstantUse><IsEfficient>false</IsEfficient><AnimationSpeedModifier>1</AnimationSpeedModifier><type>2</type><minDamage>70</minDamage><maxDamage>90</maxDamage><speed>-4</speed><addedPrecision>0</addedPrecision><addedDefense>0</addedDefense><addedAreaOfEffect>0</addedAreaOfEffect><knockback>1</knockback><critChance>0.02</critChance><critMultiplier>3</critMultiplier><isOnSpecial>false</isOnSpecial></Item>
+<Item xsi:type="Boots"><isLostItem>false</isLostItem><category>-97</category><hasBeenInInventory>true</hasBeenInInventory><name>Space Boots</name><itemId>514</itemId><specialItem>false</specialItem><isRecipe>false</isRecipe><quality>0</quality><stack>1</stack><SpecialVariable>0</SpecialVariable><defenseBonus>4</defenseBonus><immunityBonus>4</immunityBonus><indexInTileSheet>514</indexInTileSheet><price>450</price><indexInColorSheet>10</indexInColorSheet></Item>
+<Item xsi:type="MeleeWeapon"><isLostItem>false</isLostItem><category>-98</category><hasBeenInInventory>true</hasBeenInInventory><name>Iridium Needle</name><itemId>61</itemId><specialItem>false</specialItem><isRecipe>false</isRecipe><quality>0</quality><stack>1</stack><SpecialVariable>0</SpecialVariable><initialParentTileIndex>61</initialParentTileIndex><currentParentTileIndex>61</currentParentTileIndex><indexOfMenuItemView>61</indexOfMenuItemView><instantUse>false</instantUse><isEfficient>false</isEfficient><animationSpeedModifier>1</animationSpeedModifier><swingTicker>518887</swingTicker><upgradeLevel>0</upgradeLevel><numAttachmentSlots>0</numAttachmentSlots><attachments /><InitialParentTileIndex>61</InitialParentTileIndex><IndexOfMenuItemView>61</IndexOfMenuItemView><InstantUse>false</InstantUse><IsEfficient>false</IsEfficient><AnimationSpeedModifier>1</AnimationSpeedModifier><type>1</type><minDamage>20</minDamage><maxDamage>35</maxDamage><speed>0</speed><addedPrecision>0</addedPrecision><addedDefense>0</addedDefense><addedAreaOfEffect>0</addedAreaOfEffect><knockback>0.5</knockback><critChance>0.1</critChance><critMultiplier>7</critMultiplier><isOnSpecial>false</isOnSpecial></Item>
+<Item xsi:type="Ring"><isLostItem>false</isLostItem><category>-96</category><hasBeenInInventory>true</hasBeenInInventory><name>Iridium Band</name><parentSheetIndex>527</parentSheetIndex><itemId>527</itemId><specialItem>false</specialItem><isRecipe>false</isRecipe><quality>0</quality><stack>1</stack><SpecialVariable>0</SpecialVariable><price>2000</price><indexInTileSheet xsi:nil="true" /></Item>
+<Item xsi:type="Pan"><isLostItem>false</isLostItem><category>-99</category><hasBeenInInventory>true</hasBeenInInventory><name>Iridium Pan</name><itemId>IridiumPan</itemId><specialItem>false</specialItem><isRecipe>false</isRecipe><quality>0</quality><stack>1</stack><SpecialVariable>0</SpecialVariable><initialParentTileIndex>20</initialParentTileIndex><currentParentTileIndex>20</currentParentTileIndex><indexOfMenuItemView>12</indexOfMenuItemView><instantUse>false</instantUse><isEfficient>false</isEfficient><animationSpeedModifier>1</animationSpeedModifier><swingTicker>809761</swingTicker><upgradeLevel>4</upgradeLevel><numAttachmentSlots>0</numAttachmentSlots><attachments /><enchantments xsi:type="FisherEnchantment"><level>1</level></enchantments><enchantments xsi:type="GenerousEnchantment"><level>1</level></enchantments><enchantments xsi:type="ArchaeologistEnchantment"><level>1</level></enchantments><enchantments xsi:type="ReachingToolEnchantment"><level>1</level></enchantments><InitialParentTileIndex>20</InitialParentTileIndex><IndexOfMenuItemView>12</IndexOfMenuItemView><InstantUse>false</InstantUse><IsEfficient>false</IsEfficient><AnimationSpeedModifier>1</AnimationSpeedModifier></Item>
+<Item xsi:type="Object"><isLostItem>false</isLostItem><category>-9</category><hasBeenInInventory>true</hasBeenInInventory><name>Iridium Pot</name><parentSheetIndex>130</parentSheetIndex><itemId>130</itemId><specialItem>false</specialItem><isRecipe>false</isRecipe><quality>0</quality><stack>1</stack><SpecialVariable>0</SpecialVariable><tileLocation><X>0</X><Y>0</Y></tileLocation><owner>0</owner><type>Crafting</type><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><isSpawnedObject>false</isSpawnedObject><questItem>false</questItem><isOn>true</isOn><fragility>0</fragility><price>0</price><edibility>-300</edibility><bigCraftable>true</bigCraftable><setOutdoors>true</setOutdoors><setIndoors>true</setIndoors><readyForHarvest>false</readyForHarvest><showNextIndex>false</showNextIndex><flipped>false</flipped><isLamp>false</isLamp><minutesUntilReady>0</minutesUntilReady><boundingBox><X>0</X><Y>0</Y><Width>0</Width><Height>0</Height><Location><X>0</X><Y>0</Y></Location><Size><X>0</X><Y>0</Y></Size></boundingBox><scale><X>0</X><Y>0</Y></scale><uses>0</uses><destroyOvernight>false</destroyOvernight></Item>
+<Item xsi:type="Object"><name>Crystalarium</name><itemId>21</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>50</price><parentSheetIndex>21</parentSheetIndex><indexInTileSheet>21</indexInTileSheet><category>-9</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Crafting</type><bigCraftable>true</bigCraftable></Item>
+<Item xsi:type="Object"><isLostItem>false</isLostItem><category>-8</category><hasBeenInInventory>true</hasBeenInInventory><name>Iridium Sprinkler</name><parentSheetIndex>645</parentSheetIndex><itemId>645</itemId><specialItem>false</specialItem><isRecipe>false</isRecipe><quality>0</quality><stack>999</stack><SpecialVariable>0</SpecialVariable><tileLocation><X>0</X><Y>0</Y></tileLocation><owner>0</owner><type>Crafting</type><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><isSpawnedObject>false</isSpawnedObject><questItem>false</questItem><isOn>true</isOn><fragility>0</fragility><price>1000</price><edibility>-300</edibility><bigCraftable>false</bigCraftable><setOutdoors>false</setOutdoors><setIndoors>false</setIndoors><readyForHarvest>false</readyForHarvest><showNextIndex>false</showNextIndex><flipped>true</flipped><isLamp>false</isLamp><minutesUntilReady>0</minutesUntilReady><boundingBox><X>0</X><Y>0</Y><Width>0</Width><Height>0</Height><Location><X>0</X><Y>0</Y></Location><Size><X>0</X><Y>0</Y></Size></boundingBox><scale><X>0</X><Y>0</Y></scale><uses>0</uses><destroyOvernight>false</destroyOvernight></Item>
+<Item xsi:type="Object"><name>Hardwood</name><itemId>709</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>15</price><parentSheetIndex>709</parentSheetIndex><indexInTileSheet>709</indexInTileSheet><category>-16</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Basic</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Iridium Bar</name><itemId>337</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>1000</price><parentSheetIndex>337</parentSheetIndex><indexInTileSheet>337</indexInTileSheet><category>-15</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Basic</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Battery Pack</name><itemId>787</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>500</price><parentSheetIndex>787</parentSheetIndex><indexInTileSheet>787</indexInTileSheet><category>-16</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Basic</type><edibility>-300</edibility></Item>
+<Item xsi:type="MeleeWeapon"><isLostItem>false</isLostItem><category>-98</category><hasBeenInInventory>true</hasBeenInInventory><name>Meowmere</name><itemId>65</itemId><specialItem>false</specialItem><isRecipe>false</isRecipe><quality>0</quality><stack>1</stack><SpecialVariable>0</SpecialVariable><initialParentTileIndex>65</initialParentTileIndex><currentParentTileIndex>65</currentParentTileIndex><indexOfMenuItemView>65</indexOfMenuItemView><instantUse>false</instantUse><isEfficient>false</isEfficient><animationSpeedModifier>1</animationSpeedModifier><swingTicker>380441</swingTicker><upgradeLevel>0</upgradeLevel><numAttachmentSlots>0</numAttachmentSlots><attachments /><enchantments xsi:type="LightweightEnchantment"><level>-9999</level></enchantments><enchantments xsi:type="CritEnchantment"><level>999</level></enchantments><enchantments xsi:type="WeaponSpeedEnchantment"><level>20</level></enchantments><enchantments xsi:type="DefenseEnchantment"><level>999</level></enchantments><enchantments xsi:type="CritPowerEnchantment"><level>1002</level></enchantments><enchantments xsi:type="AttackEnchantment"><level>999</level></enchantments><enchantments xsi:type="CrusaderEnchantment"><level>1</level></enchantments><enchantments xsi:type="SlimeSlayerEnchantment"><level>1</level></enchantments><enchantments xsi:type="SlimeGathererEnchantment"><level>1</level></enchantments><enchantments xsi:type="VampiricEnchantment"><level>1</level></enchantments><enchantments xsi:type="ArtfulEnchantment"><level>1</level></enchantments><enchantments xsi:type="HaymakerEnchantment"><level>1</level></enchantments><enchantments xsi:type="BugKillerEnchantment"><level>1</level></enchantments><InitialParentTileIndex>65</InitialParentTileIndex><IndexOfMenuItemView>65</IndexOfMenuItemView><InstantUse>false</InstantUse><IsEfficient>false</IsEfficient><AnimationSpeedModifier>1</AnimationSpeedModifier><type>3</type><minDamage>999</minDamage><maxDamage>999</maxDamage><speed>20</speed><addedPrecision>5</addedPrecision><addedDefense>999</addedDefense><addedAreaOfEffect>0</addedAreaOfEffect><knockback>1002</knockback><critChance>2</critChance><critMultiplier>103</critMultiplier><isOnSpecial>false</isOnSpecial></Item>
+<Item xsi:type="Object"><name>Mini-Forge</name><itemId>MiniForge</itemId><stack>1</stack><quality>0</quality><isRecipe>false</isRecipe><price>50</price><parentSheetIndex>294</parentSheetIndex><indexInTileSheet>294</indexInTileSheet><category>-9</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Crafting</type><bigCraftable>true</bigCraftable></Item>
+<Item xsi:type="Furniture"><name>RetroCatalogue</name><itemId>RetroCatalogue</itemId><stack>99</stack><quality>0</quality><isRecipe>false</isRecipe><price>999</price><parentSheetIndex>97</parentSheetIndex><indexInTileSheet>97</indexInTileSheet><category>-24</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>1</Width><Height>1</Height><Size><X>1</X><Y>1</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>8</type><sourceRect><X>96</X><Y>112</Y><Width>16</Width><Height>32</Height><Location><X>96</X><Y>112</Y></Location><Size><X>16</X><Y>32</Y></Size></sourceRect><defaultSourceRect><X>96</X><Y>112</Y><Width>16</Width><Height>32</Height><Location><X>96</X><Y>112</Y></Location><Size><X>16</X><Y>32</Y></Size></defaultSourceRect><defaultBoundingBox><X>0</X><Y>0</Y><Width>1</Width><Height>1</Height><Size><X>1</X><Y>1</Y></Size><Location><X>0</X><Y>0</Y></Location></defaultBoundingBox></Item>
+<Item xsi:type="Furniture"><name>WizardCatalogue</name><itemId>WizardCatalogue</itemId><stack>99</stack><quality>0</quality><isRecipe>false</isRecipe><price>999</price><parentSheetIndex>168</parentSheetIndex><indexInTileSheet>168</indexInTileSheet><category>-24</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>1</Width><Height>1</Height><Size><X>1</X><Y>1</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>8</type><sourceRect><X>192</X><Y>192</Y><Width>16</Width><Height>32</Height><Location><X>192</X><Y>192</Y></Location><Size><X>16</X><Y>32</Y></Size></sourceRect><defaultSourceRect><X>192</X><Y>192</Y><Width>16</Width><Height>32</Height><Location><X>192</X><Y>192</Y></Location><Size><X>16</X><Y>32</Y></Size></defaultSourceRect><defaultBoundingBox><X>0</X><Y>0</Y><Width>1</Width><Height>1</Height><Size><X>1</X><Y>1</Y></Size><Location><X>0</X><Y>0</Y></Location></defaultBoundingBox></Item>
+<Item xsi:type="Object"><name>Prismatic Shard</name><itemId>74</itemId><stack>9999</stack><quality>0</quality><isRecipe>false</isRecipe><price>2000</price><parentSheetIndex>74</parentSheetIndex><indexInTileSheet>74</indexInTileSheet><category>-2</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Minerals</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Cinder Shard</name><itemId>848</itemId><stack>9999</stack><quality>0</quality><isRecipe>false</isRecipe><price>50</price><parentSheetIndex>848</parentSheetIndex><indexInTileSheet>848</indexInTileSheet><category>-15</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Basic</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Qi Bean</name><itemId>890</itemId><stack>9999</stack><quality>0</quality><isRecipe>false</isRecipe><price>1</price><parentSheetIndex>890</parentSheetIndex><indexInTileSheet>890</indexInTileSheet><category>-74</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Seeds</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Ancient Seeds</name><itemId>499</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>30</price><parentSheetIndex>499</parentSheetIndex><indexInTileSheet>499</indexInTileSheet><category>-74</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Seeds</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Deluxe Worm Bin</name><itemId>DeluxeWormBin</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>0</price><parentSheetIndex>298</parentSheetIndex><indexInTileSheet>298</indexInTileSheet><category>-9</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Crafting</type><bigCraftable>true</bigCraftable></Item>
+<Item xsi:type="Object"><name>Heavy Tapper</name><itemId>264</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>0</price><parentSheetIndex>264</parentSheetIndex><indexInTileSheet>264</indexInTileSheet><category>-9</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Crafting</type><bigCraftable>true</bigCraftable></Item>
+<Item xsi:type="Object"><name>Mega Bomb</name><itemId>288</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>50</price><parentSheetIndex>288</parentSheetIndex><indexInTileSheet>288</indexInTileSheet><category>-8</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Crafting</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Auto-Grabber</name><itemId>165</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>0</price><parentSheetIndex>165</parentSheetIndex><indexInTileSheet>165</indexInTileSheet><category>-9</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Crafting</type><bigCraftable>true</bigCraftable></Item>
+<Item xsi:type="Object"><name>Auto-Petter</name><itemId>272</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>0</price><parentSheetIndex>272</parentSheetIndex><indexInTileSheet>272</indexInTileSheet><category>-9</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Crafting</type><bigCraftable>true</bigCraftable></Item>
+<Item xsi:type="Object"><name>Seed Maker</name><itemId>25</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>50</price><parentSheetIndex>25</parentSheetIndex><indexInTileSheet>25</indexInTileSheet><category>-9</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Crafting</type><bigCraftable>true</bigCraftable></Item>
+<Item xsi:nil="true" />
+<Item xsi:nil="true" />
+<Item xsi:nil="true" />
+<Item xsi:nil="true" />
+<Item xsi:nil="true" />
+<Item xsi:nil="true" />
+</items>
+<separateWalletItems>
+<SerializableDictionaryOfInt64Inventory />
+</separateWalletItems>
+<tint>
+<B>255</B>
+<G>255</G>
+<R>255</R>
+<A>255</A>
+<PackedValue>4294967295</PackedValue>
+</tint>
+<playerChoiceColor>
+<B>198</B>
+<G>0</G>
+<R>172</R>
+<A>255</A>
+<PackedValue>4291166380</PackedValue>
+</playerChoiceColor>
+<playerChest>true</playerChest>
+<fridge>false</fridge>
+<giftbox>false</giftbox>
+<giftboxIndex>0</giftboxIndex>
+<giftboxIsStarterGift>
+<boolean>false</boolean>
+</giftboxIsStarterGift>
+<spriteIndexOverride>-1</spriteIndexOverride>
+<dropContents>false</dropContents>
+<synchronized>false</synchronized>
+<specialChestType>None</specialChestType>
+<globalInventoryId>
+<string xsi:nil="true" />
+</globalInventoryId>
+</Object>
+</value>
+</item>
+`;
+        // 箱子2 原坐标 X76 Y20
+        const box2 = `
+<item>
+<key>
+<Vector2>
+<X>76</X>
+<Y>20</Y>
+</Vector2>
+</key>
+<value>
+<Object xsi:type="Chest">
+<isLostItem>false</isLostItem>
+<category>-9</category>
+<hasBeenInInventory>false</hasBeenInInventory>
+<name>Chest</name>
+<parentSheetIndex>130</parentSheetIndex>
+<itemId>130</itemId>
+<specialItem>false</specialItem>
+<isRecipe>false</isRecipe>
+<quality>0</quality>
+<stack>1</stack>
+<SpecialVariable>0</SpecialVariable>
+<tileLocation>
+<X>76</X>
+<Y>20</Y>
+</tileLocation>
+<owner>0</owner>
+<type>Crafting</type>
+<canBeSetDown>true</canBeSetDown>
+<canBeGrabbed>true</canBeGrabbed>
+<isSpawnedObject>false</isSpawnedObject>
+<questItem>false</questItem>
+<isOn>true</isOn>
+<fragility>0</fragility>
+<price>0</price>
+<edibility>-300</edibility>
+<bigCraftable>true</bigCraftable>
+<setOutdoors>true</setOutdoors>
+<setIndoors>true</setIndoors>
+<readyForHarvest>false</readyForHarvest>
+<showNextIndex>false</showNextIndex>
+<flipped>false</flipped>
+<isLamp>false</isLamp>
+<minutesUntilReady>0</minutesUntilReady>
+<boundingBox>
+<X>4864</X>
+<Y>1280</Y>
+<Width>64</Width>
+<Height>64</Height>
+<Location>
+<X>4864</X>
+<Y>1280</Y>
+</Location>
+<Size>
+<X>64</X>
+<Y>64</Y>
+</Size>
+</boundingBox>
+<scale>
+<X>0</X>
+<Y>0</Y>
+</scale>
+<uses>0</uses>
+<destroyOvernight>false</destroyOvernight>
+<currentLidFrame>131</currentLidFrame>
+<lidFrameCount>
+<int>5</int>
+</lidFrameCount>
+<frameCounter>-1</frameCounter>
+<items>
+<Item xsi:type="Object"><name>Mossy Seed</name><itemId>MossySeed</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>100</price><parentSheetIndex>39</parentSheetIndex><indexInTileSheet>39</indexInTileSheet><category>-74</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Crafting</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Coffee Bean</name><itemId>433</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>15</price><parentSheetIndex>433</parentSheetIndex><indexInTileSheet>433</indexInTileSheet><category>-74</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Seeds</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Fiber Seeds</name><itemId>885</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>5</price><parentSheetIndex>885</parentSheetIndex><indexInTileSheet>885</indexInTileSheet><category>-74</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Seeds</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Mystic Tree Seed</name><itemId>MysticTreeSeed</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>100</price><parentSheetIndex>61</parentSheetIndex><indexInTileSheet>61</indexInTileSheet><category>-74</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Crafting</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Mahogany Seed</name><itemId>292</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>100</price><parentSheetIndex>292</parentSheetIndex><indexInTileSheet>292</indexInTileSheet><category>-74</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Crafting</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Mango Sapling</name><itemId>835</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>850</price><parentSheetIndex>835</parentSheetIndex><indexInTileSheet>835</indexInTileSheet><category>-74</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Basic</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Pineapple Seeds</name><itemId>833</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>240</price><parentSheetIndex>833</parentSheetIndex><indexInTileSheet>833</indexInTileSheet><category>-74</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Seeds</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Powdermelon Seeds</name><itemId>PowdermelonSeeds</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>20</price><parentSheetIndex>87</parentSheetIndex><indexInTileSheet>87</indexInTileSheet><category>-74</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Seeds</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Tea Sapling</name><itemId>251</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>250</price><parentSheetIndex>251</parentSheetIndex><indexInTileSheet>251</indexInTileSheet><category>-74</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Basic</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Rare Seed</name><itemId>347</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>200</price><parentSheetIndex>347</parentSheetIndex><indexInTileSheet>347</indexInTileSheet><category>-74</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Seeds</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Spring Seeds</name><itemId>495</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>35</price><parentSheetIndex>495</parentSheetIndex><indexInTileSheet>495</indexInTileSheet><category>-74</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Seeds</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Summer Seeds</name><itemId>496</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>55</price><parentSheetIndex>496</parentSheetIndex><indexInTileSheet>496</indexInTileSheet><category>-74</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Seeds</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Fall Seeds</name><itemId>497</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>45</price><parentSheetIndex>497</parentSheetIndex><indexInTileSheet>497</indexInTileSheet><category>-74</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Seeds</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Winter Seeds</name><itemId>498</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>30</price><parentSheetIndex>498</parentSheetIndex><indexInTileSheet>498</indexInTileSheet><category>-74</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Seeds</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Coral</name><itemId>393</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>80</price><parentSheetIndex>393</parentSheetIndex><indexInTileSheet>393</indexInTileSheet><category>-23</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Basic</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Pearl</name><itemId>797</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>2500</price><parentSheetIndex>797</parentSheetIndex><indexInTileSheet>797</indexInTileSheet><category>0</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Basic</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Magic Rock Candy</name><itemId>279</itemId><stack>999</stack><quality>4</quality><isRecipe>false</isRecipe><price>10000</price><parentSheetIndex>279</parentSheetIndex><indexInTileSheet>279</indexInTileSheet><category>-7</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Cooking</type><edibility>520</edibility></Item>
+<Item xsi:type="Object"><name>Qi Fruit</name><itemId>889</itemId><stack>999</stack><quality>4</quality><isRecipe>false</isRecipe><price>2</price><parentSheetIndex>889</parentSheetIndex><indexInTileSheet>889</indexInTileSheet><category>-79</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Basic</type><edibility>2</edibility></Item>
+<Item xsi:type="Object"><name>Dragon Tooth</name><itemId>852</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>500</price><parentSheetIndex>852</parentSheetIndex><indexInTileSheet>852</indexInTileSheet><category>0</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Basic</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Obsidian</name><itemId>575</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>200</price><parentSheetIndex>575</parentSheetIndex><indexInTileSheet>575</indexInTileSheet><category>-12</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Minerals</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Jasper</name><itemId>563</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>150</price><parentSheetIndex>563</parentSheetIndex><indexInTileSheet>563</indexInTileSheet><category>-12</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Minerals</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Opal</name><itemId>564</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>150</price><parentSheetIndex>564</parentSheetIndex><indexInTileSheet>564</indexInTileSheet><category>-12</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Minerals</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Malachite</name><itemId>552</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>100</price><parentSheetIndex>552</parentSheetIndex><indexInTileSheet>552</indexInTileSheet><category>-12</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Minerals</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Diamond</name><itemId>72</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>750</price><parentSheetIndex>72</parentSheetIndex><indexInTileSheet>72</indexInTileSheet><category>-2</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Minerals</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Jade</name><itemId>70</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>200</price><parentSheetIndex>70</parentSheetIndex><indexInTileSheet>70</indexInTileSheet><category>-2</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Minerals</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Cinder Shard</name><itemId>848</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>50</price><parentSheetIndex>848</parentSheetIndex><indexInTileSheet>848</indexInTileSheet><category>-15</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Basic</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Galaxy Soul</name><itemId>896</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>5000</price><parentSheetIndex>896</parentSheetIndex><indexInTileSheet>896</indexInTileSheet><category>0</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Crafting</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Refined Quartz</name><itemId>338</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>50</price><parentSheetIndex>338</parentSheetIndex><indexInTileSheet>338</indexInTileSheet><category>-15</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Basic</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Clay</name><itemId>330</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>20</price><parentSheetIndex>330</parentSheetIndex><indexInTileSheet>330</indexInTileSheet><category>-16</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Basic</type><edibility>-300</edibility></Item>
+<Item xsi:type="Object"><name>Coal</name><itemId>382</itemId><stack>999</stack><quality>0</quality><isRecipe>false</isRecipe><price>15</price><parentSheetIndex>382</parentSheetIndex><indexInTileSheet>382</indexInTileSheet><category>-15</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><type>Basic</type><edibility>-300</edibility></Item>
+<Item xsi:type="MeleeWeapon"><name>Infinity Blade</name><itemId>62</itemId><stack>1</stack><quality>0</quality><isRecipe>false</isRecipe><price>0</price><parentSheetIndex>62</parentSheetIndex><indexInTileSheet>62</indexInTileSheet><category>-98</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><minDamage>80</minDamage><maxDamage>100</maxDamage><speed>8</speed><addedPrecision>0</addedPrecision><addedDefense>2</addedDefense><addedAreaOfEffect>0</addedAreaOfEffect><knockback>1</knockback><critChance>0.02</critChance><critMultiplier>3</critMultiplier></Item>
+<Item xsi:type="MeleeWeapon"><name>Infinity Dagger</name><itemId>64</itemId><stack>1</stack><quality>0</quality><isRecipe>false</isRecipe><price>0</price><parentSheetIndex>64</parentSheetIndex><indexInTileSheet>64</indexInTileSheet><category>-98</category><hasBeenInInventory>true</hasBeenInInventory><SpecialVariable>0</SpecialVariable><isLostItem>false</isLostItem><specialItem>false</specialItem><tileLocation><X>0</X><Y>0</Y></tileLocation><boundingBox><X>0</X><Y>0</Y><Width>64</Width><Height>64</Height><Size><X>64</X><Y>64</Y></Size><Location><X>0</X><Y>0</Y></Location></boundingBox><canBeSetDown>true</canBeSetDown><canBeGrabbed>true</canBeGrabbed><minDamage>50</minDamage><maxDamage>70</maxDamage><speed>3</speed><addedPrecision>0</addedPrecision><addedDefense>3</addedDefense><addedAreaOfEffect>0</addedAreaOfEffect><knockback>1</knockback><critChance>0.06</critChance><critMultiplier>3</critMultiplier></Item>
+</items>
+<separateWalletItems>
+<SerializableDictionaryOfInt64Inventory />
+</separateWalletItems>
+<tint>
+<B>18</B>
+<G>234</G>
+<R>255</R>
+<A>255</A>
+<PackedValue>4279429887</PackedValue>
+</tint>
+<playerChoiceColor>
+<B>18</B>
+<G>234</G>
+<R>255</R>
+<A>255</A>
+<PackedValue>4279429887</PackedValue>
+</playerChoiceColor>
+<playerChest>true</playerChest>
+<fridge>false</fridge>
+<giftbox>false</giftbox>
+<giftboxIndex>0</giftboxIndex>
+<giftboxIsStarterGift>
+<boolean>false</boolean>
+</giftboxIsStarterGift>
+<spriteIndexOverride>-1</spriteIndexOverride>
+<dropContents>false</dropContents>
+<synchronized>false</synchronized>
+<specialChestType>None</specialChestType>
+<globalInventoryId>
+<string xsi:nil="true" />
+</globalInventoryId>
+</Object>
+</value>
+</item>
+`;
+        // 在目标位置附近寻找最近的空位（螺旋向外搜索）
+        function findFreeTile(occupiedSet, baseX, baseY, maxRadius) {
+            if (!occupiedSet.has(baseX + "," + baseY)) return { x: baseX, y: baseY };
+            const rMax = maxRadius || 30;
+            for (let r = 1; r <= rMax; r++) {
+                const cands = [];
+                for (let dx = -r; dx <= r; dx++) {
+                    cands.push({ x: baseX + dx, y: baseY - r });
+                    cands.push({ x: baseX + dx, y: baseY + r });
+                }
+                for (let dy = -r + 1; dy <= r - 1; dy++) {
+                    cands.push({ x: baseX - r, y: baseY + dy });
+                    cands.push({ x: baseX + r, y: baseY + dy });
+                }
+                for (const c of cands) {
+                    if (c.x >= 0 && c.y >= 0 && !occupiedSet.has(c.x + "," + c.y)) {
+                        return c;
+                    }
+                }
+            }
+            return null;
+        }
+        // 将箱子的 key / tileLocation / boundingBox 坐标整体搬到新位置
+        function moveChest(xmlStr, fromX, fromY, toX, toY) {
+            let out = xmlStr;
+            out = out.replace(new RegExp("<X>" + fromX + "</X>", "g"), "<X>" + toX + "</X>");
+            out = out.replace(new RegExp("<Y>" + fromY + "</Y>", "g"), "<Y>" + toY + "</Y>");
+            out = out.replace(new RegExp("<X>" + (fromX * 64) + "</X>", "g"), "<X>" + (toX * 64) + "</X>");
+            out = out.replace(new RegExp("<Y>" + (fromY * 64) + "</Y>", "g"), "<Y>" + (toY * 64) + "</Y>");
+            return out;
+        }
+        // 收集当前已占用的格子
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(xml, "text/xml");
+        const occupied = new Set();
+        const objList = doc.getElementsByTagName("objects")[0];
+        if (objList) {
+            const items = objList.getElementsByTagName("item");
+            for (let i = 0; i < items.length; i++) {
+                const keyEl = items[i].getElementsByTagName("key")[0];
+                if (!keyEl) continue;
+                const v2 = keyEl.getElementsByTagName("Vector2")[0];
+                if (!v2) continue;
+                const xEl = v2.getElementsByTagName("X")[0];
+                const yEl = v2.getElementsByTagName("Y")[0];
+                if (xEl && yEl) occupied.add(xEl.textContent + "," + yEl.textContent);
+            }
+        }
+        // 箱子1：原坐标 X76 Y19
+        let b1 = box1;
+        const pos1 = findFreeTile(occupied, 76, 19);
+        if (!pos1) {
+            log("❌ 箱子1：X76 Y19 附近未找到可用空位，已跳过插入", "log-err");
+        } else {
+            occupied.add(pos1.x + "," + pos1.y);
+            if (pos1.x !== 76 || pos1.y !== 19) {
+                b1 = moveChest(box1, 76, 19, pos1.x, pos1.y);
+                log("⚠️ X76 Y19 已被占用，箱子1改放 X" + pos1.x + " Y" + pos1.y, "log-info");
+            }
+        }
+        // 箱子2：原坐标 X76 Y20
+        let b2 = box2;
+        const pos2 = findFreeTile(occupied, 76, 20);
+        if (!pos2) {
+            log("❌ 箱子2：X76 Y20 附近未找到可用空位，已跳过插入", "log-err");
+        } else {
+            occupied.add(pos2.x + "," + pos2.y);
+            if (pos2.x !== 76 || pos2.y !== 20) {
+                b2 = moveChest(box2, 76, 20, pos2.x, pos2.y);
+                log("⚠️ X76 Y20 已被占用，箱子2改放 X" + pos2.x + " Y" + pos2.y, "log-info");
+            }
+        }
+        let chestInsert = "";
+        if (pos1) chestInsert += b1 + "\n";
+        if (pos2) chestInsert += b2 + "\n";
+        if (chestInsert) {
+            xml = xml.replace(/\s*<\/objects>/s, chestInsert + "</objects>");
+        }
+        const actual1 = pos1 ? "X" + pos1.x + " Y" + pos1.y : "未插入";
+        const actual2 = pos2 ? "X" + pos2.x + " Y" + pos2.y : "未插入";
+        log("✅ 室外双箱子插入处理完成（原 X76 Y19 / X76 Y20 → " + actual1 + " / " + actual2 + "）", "log-ok");
+    }
+    log("🎉 V4 全部修改完成！", "log-ok");
+    return xml;
+}
+// ===== 下载函数 =====
+// iOS：修改后的存档走系统分享面板「存储到文件」，同名弹「替换」，不会被 Safari 自动加数字改名；
+// 非 iOS 或不支持分享文件时，回退为锚点下载。
+function downloadXML(xml, originalName) {
+    const rawName = originalName.replace(/\.[^.]+$/, "");
+    const file = new File([xml], rawName, { type: "application/octet-stream" });
+    const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
+    if (isIOS && navigator.canShare) {
+        try {
+            if (navigator.canShare({ files: [file] })) {
+                navigator.share({ files: [file] }).catch(function() {});
+                return;
+            }
+        } catch (_) {}
+    }
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = rawName;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function() { a.remove(); URL.revokeObjectURL(url); }, 100);
+}
+
+// ===== 文件选择 =====
+fileInput.onchange = function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    targetFile = file;
+    fileNameDiv.textContent = "已选择: " + file.name;
+    btnFull.disabled = false;
+    log("📂 已加载存档: " + file.name, "log-info");
+    
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+        originalXML = ev.target.result;
+        renderPreview(originalXML);
+        log("📄 存档内容已读取，长度: " + originalXML.length + " 字符", "log-info");
+    };
+    reader.readAsText(file, "utf-8");
+};
+// ===== 完整修改按钮 =====
+btnFull.onclick = function() {
+    if (!targetFile) { alert("请先选择存档文件！"); return; }
+    btnFull.disabled = true;
+    btnFull.textContent = "⏳ 正在修改...";
+    msgDiv.className = "msg blue";
+    msgDiv.textContent = "正在修改中...";
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+        try {
+            let xml = ev.target.result;
+            const beforeXML = xml;
+            xml = modifySave(xml, "full");
+            downloadXML(xml, targetFile.name);
+            renderPreview(xml);
+            renderCompare(beforeXML, xml);
+            msgDiv.className = "msg green";
+            msgDiv.textContent = "✅ V4 全部修改完成并下载！";
+        } catch (e) {
+            msgDiv.className = "msg red";
+            msgDiv.textContent = "❌ 修改失败：" + e.message;
+            log("❌ 错误：" + e.message, "log-err");
+        }
+        btnFull.disabled = false;
+        btnFull.textContent = "⚡ 一键修改并下载存档（V4全部功能）";
+    };
+    reader.readAsText(targetFile, "utf-8");
+};
+</script>
+<!-- 新增的防查看源码脚本 -->
+<script>
+    // 禁用右键菜单
+    document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+    });
+    // 禁用F12和快捷键
+    document.onkeydown = function(e) {
+        if (e.keyCode == 123 || 
+            (e.ctrlKey && e.shiftKey && (e.keyCode == 73 || e.keyCode == 74)) ||
+            (e.ctrlKey && e.keyCode == 85)) {
+            e.preventDefault();
+            return false;
+        }
+    };
+</script>
+
+<script>
+(function () {
+  var input = document.getElementById('fileInput');
+  var fake = document.querySelector('.file-fake');
+  if (!input || !fake) return;
+  input.addEventListener('change', function () {
+    var span = fake.querySelector('span');
+    if (!span) return;
+    span.textContent = input.files && input.files[0] ? input.files[0].name : '未选择文件';
+  });
+})();
+</script>
+</body>
+</html>
